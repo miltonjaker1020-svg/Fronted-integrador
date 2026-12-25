@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+:root {
+  --bg-deep: #0b0520;
+  --bg-mid: #160a3b;
+  --bg-glow: #2d1476;
+  --accent-primary: #7c4dff;
+  --accent-bright: #9575ff;
+  --accent-soft: #c4b5fd;
+  --glass-bg: rgba(25, 13, 66, 0.78);
+  --glass-border: rgba(167, 139, 250, 0.3);
+  --glass-border-strong: rgba(196, 181, 253, 0.55);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+/* App dark cosmic canvas matching Penpot Inicio / Mi Progreso / Modal */
+.riwi-cosmic-bg {
+  background:
+    radial-gradient(52% 48% at 62% 24%, rgba(110, 56, 232, 0.28) 0%, rgba(110, 56, 232, 0) 70%),
+    radial-gradient(46% 46% at 88% 72%, rgba(124, 58, 237, 0.24) 0%, rgba(124, 58, 237, 0) 68%),
+    radial-gradient(38% 42% at 12% 88%, rgba(88, 35, 198, 0.24) 0%, rgba(88, 35, 198, 0) 70%),
+    linear-gradient(145deg, #0b0520 0%, #120833 48%, #190c42 100%);
+}
+
+/* Landing hero royal-purple cosmic canvas */
+.riwi-landing-bg {
+  background:
+    radial-gradient(58% 54% at 50% 48%, rgba(108, 52, 235, 0.42) 0%, rgba(45, 19, 118, 0) 72%),
+    radial-gradient(45% 45% at 88% 82%, rgba(130, 74, 248, 0.34) 0%, rgba(45, 19, 118, 0) 70%),
+    linear-gradient(135deg, #1b0e4b 0%, #261266 48%, #341884 100%);
+}
+
+/* Login light lilac canvas matching Penpot Login */
+.riwi-cosmic-bg-light {
+  background:
+    radial-gradient(56% 52% at 50% 45%, rgba(139, 92, 246, 0.24) 0%, rgba(139, 92, 246, 0) 70%),
+    radial-gradient(45% 45% at 88% 12%, rgba(124, 58, 237, 0.22) 0%, rgba(124, 58, 237, 0) 65%),
+    linear-gradient(135deg, #c6bfd9 0%, #dad4ea 48%, #c5bddb 100%);
+}
+
+/* Main glass card */
+.riwi-glass-card {
+  background: linear-gradient(155deg, rgba(35, 19, 86, 0.82) 0%, rgba(21, 11, 56, 0.9) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  box-shadow:
+    0 20px 60px rgba(7, 3, 24, 0.6),
+    0 0 42px rgba(109, 40, 217, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+}
+
+/* Luminous primary pill CTA matching Penpot */
+.riwi-glow-btn {
+  background: linear-gradient(90deg, #6f42ff 0%, #8c62ff 50%, #7d52ff 100%);
+  border: 1px solid rgba(224, 214, 255, 0.52);
+  box-shadow:
+    0 0 26px rgba(139, 92, 246, 0.72),
+    0 0 48px rgba(124, 58, 237, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+}
+
+.riwi-glow-btn:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    0 0 34px rgba(167, 139, 250, 0.85),
+    0 0 60px rgba(124, 58, 237, 0.48),
+    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+/* Sidebar active glowing pill */
+.riwi-nav-active {
+  background: linear-gradient(90deg, #7444ff 0%, #5828c9 56%, rgba(44, 20, 108, 0.82) 100%);
+  border: 1px solid rgba(212, 196, 255, 0.5);
+  box-shadow:
+    0 0 28px rgba(124, 77, 255, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Active node luminous bloom */
+.riwi-node-glow {
+  box-shadow:
+    0 0 0 7px rgba(139, 92, 246, 0.25),
+    0 0 28px rgba(139, 92, 246, 0.9),
+    0 0 54px rgba(124, 58, 237, 0.55),
+    inset 0 0 14px rgba(255, 255, 255, 0.28);
+}
+
+.riwi-progress-beam {
+  background: linear-gradient(90deg, #7c4dff 0%, #a78bfa 75%, #e9d5ff 100%);
+  box-shadow:
+    0 0 16px rgba(167, 139, 250, 0.95),
+    0 0 28px rgba(124, 77, 255, 0.7);
+}
