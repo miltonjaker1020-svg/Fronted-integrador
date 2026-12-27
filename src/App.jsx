@@ -6,6 +6,7 @@ import Inicio from "./views/Inicio.jsx";
 import MiProgreso from "./views/MiProgreso.jsx";
 import Documentos from "./views/Documentos.jsx";
 import AdminEtapas from "./views/AdminEtapas.jsx";
+import AdminDocumentos from "./views/AdminDocumentos.jsx";
 import AppShell from "./components/AppShell.jsx";
 import RouteProgressModal from "./components/RouteProgressModal.jsx";
 import { useAuth } from "./auth/AuthContext.jsx";
@@ -29,6 +30,7 @@ import {
   buildPhasesFromStages,
 } from "./data/onboardingData.js";
 import {
+  useAllUploadedDocuments,
   useUploadedDocuments,
   getRequiredCompletionStats,
   markUserDocumentsInReview,
@@ -43,6 +45,7 @@ const NAV_TO_PATH = {
   configuracion: "/app/configuracion",
   ayuda: "/app/ayuda",
   "admin-etapas": "/admin/etapas",
+  "admin-documentos": "/admin/documentos",
 };
 
 const PATH_TO_NAV = {
@@ -54,15 +57,18 @@ const PATH_TO_NAV = {
   "/app/configuracion": "configuracion",
   "/app/ayuda": "ayuda",
   "/admin/etapas": "admin-etapas",
+  "/admin/documentos": "admin-documentos",
 };
 
-function PlaceholderSection({ title, description, onGoProgress }) {
+function PlaceholderSection({ title, description, darkMode = true, onGoProgress }) {
   return (
     <div className="pt-4 pb-8 max-w-xl">
       <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="mt-2 text-sm text-violet-200/80">{description}</p>
-      <div className="mt-6 riwi-glass-card rounded-2xl p-6 text-white">
-        <p className="text-sm text-violet-100/85">
+      <p className={`mt-2 text-sm ${darkMode ? "text-violet-200/80" : "text-[#493280]"}`}>
+        {description}
+      </p>
+      <div className="mt-6 riwi-glass-card rounded-2xl p-6">
+        <p className={`text-sm ${darkMode ? "text-violet-100/85" : "text-[#35206b]"}`}>
           Esta sección forma parte del prototipo de navegación. Puedes regresar a{" "}
           <strong>Mi progreso</strong> para interactuar con la barra y la línea de progreso.
         </p>
@@ -95,10 +101,18 @@ export default function App() {
   const [modalPhaseId, setModalPhaseId] = useState("stage-exams");
   const [toastMsg, setToastMsg] = useState("");
 
+  const allUploadedDocuments = useAllUploadedDocuments();
   const userDocuments = useUploadedDocuments(user?.email || "");
   const docStats = useMemo(
     () => getRequiredCompletionStats(userDocuments),
     [userDocuments]
+  );
+  const adminPendingDocsCount = useMemo(
+    () =>
+      allUploadedDocuments.filter(
+        (d) => d.status === "in_review" || d.status === "uploaded"
+      ).length,
+    [allUploadedDocuments]
   );
 
   useEffect(() => {
@@ -114,12 +128,16 @@ export default function App() {
   }, [location.pathname]);
 
   const phases = useMemo(
-    () => buildPhasesFromStages(stages, completedStageIds, stageUpdatedAtMap),
-    [stages, completedStageIds, stageUpdatedAtMap]
+    () =>
+      buildPhasesFromStages(stages, completedStageIds, stageUpdatedAtMap, {
+        rejectedDocs: docStats.rejectedDocs,
+      }),
+    [stages, completedStageIds, stageUpdatedAtMap, docStats.rejectedDocs]
   );
 
   const englishDone = completedStageIds.includes("stage-exams");
-  const docsUploaded = completedStageIds.includes("stage-docs");
+  const docsUploaded =
+    completedStageIds.includes("stage-docs") && !docStats.hasRejected;
 
   const activeNav = PATH_TO_NAV[location.pathname] || "inicio";
 
@@ -173,6 +191,10 @@ export default function App() {
       showToast("Completa primero la Prueba de Inglés para enviar tu documentación.");
       return;
     }
+    if (docStats.hasRejected) {
+      showToast("Reemplaza primero los documentos rechazados antes de volver a enviar.");
+      return;
+    }
     if (!docStats.allUploaded) {
       showToast("Sube los 3 documentos obligatorios antes de enviarlos a validación.");
       return;
@@ -180,6 +202,16 @@ export default function App() {
     markUserDocumentsInReview(user?.email || "");
     markStageCompleted("stage-docs");
     showToast("¡Documentación enviada a validación! Fase 3: Firma de contrato desbloqueada.");
+  }
+
+  function handleAdminDocumentReviewed(updatedDoc) {
+    if (updatedDoc?.status === "rejected") {
+      setCompletedStageIds((prev) => prev.filter((id) => id !== "stage-docs"));
+      setStageUpdatedAtMap((prev) => ({
+        ...prev,
+        "stage-docs": new Date().toISOString(),
+      }));
+    }
   }
 
   function handlePhaseAction(stageId) {
@@ -284,16 +316,22 @@ export default function App() {
 
   const tipBannerText =
     activeNav === "inicio"
-      ? "Puedes volver a ver tus resultados después y seguir mejorando con nuevas evaluaciones."
+      ? docStats.hasRejected
+        ? "Tienes documentos rechazados por el staff. Entra a Documentos para corregirlos y volver a enviarlos."
+        : "Tu inicio se actualiza automáticamente según tu avance en la ruta de ingreso en Riwi."
       : activeNav === "documentos"
         ? "Tus documentos se almacenan de forma segura en tu navegador para previsualizarlos y enviarlos a validación del staff Riwi."
-        : activeNav === "admin-etapas"
-          ? "Los cambios en creación, edición y orden de etapas se guardan automáticamente y actualizan Mi progreso en tiempo real."
-          : "Recuerda que una vez iniciada cada prueba el temporizador correrá de forma continua. ¡Prepárate antes de comenzar!";
+        : activeNav === "admin-documentos"
+          ? "Al rechazar un documento el aspirante verá la advertencia y el motivo en Mis documentos, Mi progreso e Inicio para volver a subirlo."
+          : activeNav === "admin-etapas"
+            ? "Los cambios en creación, edición y orden de etapas se guardan automáticamente y actualizan Mi progreso en tiempo real."
+            : "Recuerda que una vez iniciada cada prueba el temporizador correrá de forma continua. ¡Prepárate antes de comenzar!";
 
-  const documentsBadge = docsUploaded
-    ? "✓"
-    : `${docStats.completed}/${docStats.total}`;
+  const documentsBadge = docStats.hasRejected
+    ? `! ${docStats.rejectedDocs.length}`
+    : docsUploaded
+      ? "✓"
+      : `${docStats.completed}/${docStats.total}`;
 
   function renderWithShell(content) {
     return (
@@ -305,12 +343,15 @@ export default function App() {
         onLogout={handleLogout}
         user={user}
         documentsBadge={documentsBadge}
+        documentsHasAlert={docStats.hasRejected}
+        adminPendingDocsCount={adminPendingDocsCount}
         tipBannerText={tipBannerText}
         modalContent={
           <RouteProgressModal
             open={routeModalOpen}
             phases={phases}
             activePhaseId={modalPhaseId}
+            darkMode={darkMode}
             onSelectPhase={setModalPhaseId}
             onClose={() => setRouteModalOpen(false)}
             onPhaseAction={handlePhaseAction}
@@ -383,6 +424,21 @@ export default function App() {
       );
     }
 
+    if (pathname === "/admin/documentos") {
+      return (
+        <RequireAdmin>
+          {renderWithShell(
+            <AdminDocumentos
+              adminUser={user}
+              darkMode={darkMode}
+              onDocumentReviewed={handleAdminDocumentReviewed}
+              onNotify={showToast}
+            />
+          )}
+        </RequireAdmin>
+      );
+    }
+
     if (pathname.startsWith("/admin/")) {
       return (
         <RequireAdmin>
@@ -403,7 +459,17 @@ export default function App() {
     if (pathname === "/app/inicio") {
       return (
         <RequireAuth>
-          {renderWithShell(<Inicio onStartEvaluation={() => navigate("/app/progreso")} />)}
+          {renderWithShell(
+            <Inicio
+              phases={phases}
+              userDocuments={userDocuments}
+              rejectedDocs={docStats.rejectedDocs}
+              darkMode={darkMode}
+              onStartEvaluation={() => navigate("/app/progreso")}
+              onGoDocuments={() => navigate("/app/documentos")}
+              onPhaseAction={handlePhaseAction}
+            />
+          )}
         </RequireAuth>
       );
     }
@@ -416,6 +482,8 @@ export default function App() {
               phases={phases}
               englishDone={englishDone}
               docsUploaded={docsUploaded}
+              rejectedDocs={docStats.rejectedDocs}
+              darkMode={darkMode}
               routeModalOpen={routeModalOpen}
               onOpenRouteModal={handleOpenRouteModal}
               onCompleteEnglish={handleCompleteEnglish}
@@ -452,6 +520,7 @@ export default function App() {
             <PlaceholderSection
               title="Mis evaluaciones"
               description="Consulta tus pruebas de Lógica e Inglés."
+              darkMode={darkMode}
               onGoProgress={() => navigate("/app/progreso")}
             />
           )}
@@ -466,6 +535,7 @@ export default function App() {
             <PlaceholderSection
               title="Logros"
               description="Insignias desbloqueadas durante tu onboarding en Riwi."
+              darkMode={darkMode}
               onGoProgress={() => navigate("/app/progreso")}
             />
           )}
@@ -480,6 +550,7 @@ export default function App() {
             <PlaceholderSection
               title="Configuración"
               description="Preferencias de cuenta y notificaciones."
+              darkMode={darkMode}
               onGoProgress={() => navigate("/app/progreso")}
             />
           )}
@@ -494,6 +565,7 @@ export default function App() {
             <PlaceholderSection
               title="Ayuda"
               description="Preguntas frecuentes y contacto con soporte Riwi."
+              darkMode={darkMode}
               onGoProgress={() => navigate("/app/progreso")}
             />
           )}
@@ -521,7 +593,11 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl border border-violet-400/40 bg-[#1a0d42]/95 px-4 py-3 text-xs font-medium text-violet-100 shadow-2xl backdrop-blur-md"
+          className={`fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl backdrop-blur-md ${
+            darkMode
+              ? "border-violet-400/40 bg-[#1a0d42]/95 text-violet-100"
+              : "border-violet-300 bg-white/95 text-[#1c103d]"
+          }`}
         >
           {toastMsg}
         </div>

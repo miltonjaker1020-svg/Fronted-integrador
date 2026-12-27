@@ -107,12 +107,16 @@ export function subscribeDocuments(listener) {
   };
 }
 
-export function useUploadedDocuments(ownerEmail = null) {
-  const allDocs = useSyncExternalStore(
+export function useAllUploadedDocuments() {
+  return useSyncExternalStore(
     subscribeDocuments,
     getDocumentsSnapshot,
     () => []
   );
+}
+
+export function useUploadedDocuments(ownerEmail = null) {
+  const allDocs = useAllUploadedDocuments();
   if (!ownerEmail) return allDocs;
   const normalized = ownerEmail.toLowerCase();
   return allDocs.filter(
@@ -267,6 +271,8 @@ export async function uploadDocumentFile({
   customTitle = "",
   notes = "",
   ownerEmail = "",
+  ownerName = "",
+  ownerDocument = "",
 }) {
   const check = validateDocumentFile(file, slotId);
   if (!check.ok) {
@@ -306,9 +312,15 @@ export async function uploadDocumentFile({
     extension: getFileExtension(file.name),
     sizeBytes: file.size,
     uploadedAt: new Date().toISOString(),
+    submittedAt: null,
+    reviewedAt: null,
+    reviewedBy: null,
+    reviewReason: "",
     status: "uploaded", // uploaded | in_review | approved | rejected
     notes: notes.trim(),
     ownerEmail: normalizedOwner,
+    ownerName: String(ownerName || "").trim(),
+    ownerDocument: String(ownerDocument || "").trim(),
   };
 
   const nextDocs = [newDoc, ...filteredDocs];
@@ -333,7 +345,7 @@ export function markUserDocumentsInReview(ownerEmail = "") {
     const matchesOwner =
       !normalizedOwner || !doc.ownerEmail || doc.ownerEmail.toLowerCase() === normalizedOwner;
     if (!matchesOwner) return doc;
-    if (doc.status === "approved") return doc;
+    if (doc.status === "approved" || doc.status === "rejected") return doc;
     return {
       ...doc,
       status: "in_review",
@@ -344,6 +356,96 @@ export function markUserDocumentsInReview(ownerEmail = "") {
   cachedDocs = nextDocs;
   emitChange();
   return now;
+}
+
+export function reviewDocument({
+  docId,
+  status,
+  reviewReason = "",
+  reviewedBy = "admin@riwi.io",
+}) {
+  if (status !== "approved" && status !== "rejected") {
+    throw new Error("Estado de revisión inválido.");
+  }
+  const now = new Date().toISOString();
+  let updatedDoc = null;
+  const nextDocs = getDocumentsSnapshot().map((doc) => {
+    if (doc.id !== docId) return doc;
+    updatedDoc = {
+      ...doc,
+      status,
+      reviewReason: status === "rejected" ? String(reviewReason || "").trim() : "",
+      reviewedAt: now,
+      reviewedBy: String(reviewedBy || "admin@riwi.io").trim(),
+    };
+    return updatedDoc;
+  });
+  if (!updatedDoc) return null;
+  writeMetaToStorage(nextDocs);
+  cachedDocs = nextDocs;
+  emitChange();
+  return updatedDoc;
+}
+
+export function groupDocumentsByUser(docs = []) {
+  const groupsMap = new Map();
+
+  for (const doc of docs) {
+    const key = (doc.ownerEmail || "aspirante@riwi.io").toLowerCase();
+    if (!groupsMap.has(key)) {
+      const localPart = key.split("@")[0] || "Aspirante";
+      const fallbackName = localPart
+        .replace(/[._-]+/g, " ")
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+      groupsMap.set(key, {
+        ownerEmail: key,
+        ownerName: doc.ownerName || fallbackName,
+        ownerDocument: doc.ownerDocument || "",
+        documents: [],
+        counts: {
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          requiredUploaded: 0,
+        },
+        latestActivityAt: doc.uploadedAt || null,
+      });
+    }
+
+    const group = groupsMap.get(key);
+    if (!group.ownerName && doc.ownerName) group.ownerName = doc.ownerName;
+    if (!group.ownerDocument && doc.ownerDocument) group.ownerDocument = doc.ownerDocument;
+    group.documents.push(doc);
+    group.counts.total += 1;
+    if (doc.status === "approved") group.counts.approved += 1;
+    else if (doc.status === "rejected") group.counts.rejected += 1;
+    else group.counts.pending += 1;
+
+    const activityTs = doc.reviewedAt || doc.submittedAt || doc.uploadedAt;
+    if (
+      activityTs &&
+      (!group.latestActivityAt || new Date(activityTs) > new Date(group.latestActivityAt))
+    ) {
+      group.latestActivityAt = activityTs;
+    }
+  }
+
+  for (const group of groupsMap.values()) {
+    const requiredSlots = new Set(
+      group.documents.filter((d) => d.isRequired).map((d) => d.slotId)
+    );
+    group.counts.requiredUploaded = REQUIRED_DOCUMENT_SLOTS.filter((s) =>
+      requiredSlots.has(s.id)
+    ).length;
+  }
+
+  return Array.from(groupsMap.values()).sort((a, b) => {
+    const ta = a.latestActivityAt ? new Date(a.latestActivityAt).getTime() : 0;
+    const tb = b.latestActivityAt ? new Date(b.latestActivityAt).getTime() : 0;
+    return tb - ta;
+  });
 }
 
 export async function getDocumentObjectUrl(docId) {
@@ -367,9 +469,13 @@ export async function downloadDocument(doc) {
 }
 
 export function getRequiredCompletionStats(docs = []) {
+  const requiredDocs = docs.filter((doc) => doc.isRequired);
   const uploadedSlotIds = new Set(
-    docs.filter((doc) => doc.isRequired).map((doc) => doc.slotId)
+    requiredDocs
+      .filter((doc) => doc.status !== "rejected")
+      .map((doc) => doc.slotId)
   );
+  const rejectedDocs = docs.filter((doc) => doc.status === "rejected");
   const total = REQUIRED_DOCUMENT_SLOTS.length;
   const completed = REQUIRED_DOCUMENT_SLOTS.filter((slot) =>
     uploadedSlotIds.has(slot.id)
@@ -378,6 +484,8 @@ export function getRequiredCompletionStats(docs = []) {
     completed,
     total,
     allUploaded: completed === total,
+    hasRejected: rejectedDocs.length > 0,
+    rejectedDocs,
     missingSlots: REQUIRED_DOCUMENT_SLOTS.filter((slot) => !uploadedSlotIds.has(slot.id)),
   };
 }

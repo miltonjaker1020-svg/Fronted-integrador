@@ -298,9 +298,11 @@ function buildStageChips(stage) {
 export function buildPhasesFromStages(
   stages,
   completedStageIds = [],
-  stageUpdatedAtMap = {}
+  stageUpdatedAtMap = {},
+  { rejectedDocs = [] } = {}
 ) {
   const completedSet = new Set(completedStageIds);
+  const hasRejectedDocs = Array.isArray(rejectedDocs) && rejectedDocs.length > 0;
   const activeStages = normalizeStageOrders(
     stages.filter((stage) => stage.isActive !== false).map(hydrateStageDefaults)
   );
@@ -309,7 +311,8 @@ export function buildPhasesFromStages(
 
   return activeStages.map((stage, index) => {
     const stepNumber = index + 1;
-    const isCompleted = completedSet.has(stage.id);
+    const isDocsStage = stage.systemKey === "docs" || stage.id === "stage-docs";
+    const isCompleted = isDocsStage && hasRejectedDocs ? false : completedSet.has(stage.id);
     let status = "locked";
 
     if (isCompleted) {
@@ -346,23 +349,30 @@ export function buildPhasesFromStages(
             ? `Se habilitará al completar ${prevStage.name}`
             : "Etapa bloqueada";
     } else if (stage.systemKey === "docs") {
-      badge = isCompleted
-        ? "Completada • Validación enviada"
-        : status === "active"
-          ? "Disponible • Etapa actual"
-          : "Bloqueada • Próxima etapa";
-      stepperBadge = isCompleted
-        ? "Completado"
-        : status === "active"
-          ? "Disponible"
-          : "Pendiente";
-      ctaLabel = isCompleted
-        ? "Documentos cargados ✓"
-        : status === "active"
-          ? stage.ctaLabel || "Ir a cargar documentos"
-          : prevStage
-            ? `Se habilitará al completar ${prevStage.name}`
-            : "Se habilitará al completar la etapa anterior";
+      if (hasRejectedDocs) {
+        badge = "Acción requerida • Documento rechazado";
+        stepperBadge = "Subir de nuevo";
+        ctaLabel = "Subir documento de nuevo";
+        ctaDisabled = false;
+      } else {
+        badge = isCompleted
+          ? "Completada • Validación enviada"
+          : status === "active"
+            ? "Disponible • Etapa actual"
+            : "Bloqueada • Próxima etapa";
+        stepperBadge = isCompleted
+          ? "Completado"
+          : status === "active"
+            ? "Disponible"
+            : "Pendiente";
+        ctaLabel = isCompleted
+          ? "Documentos cargados ✓"
+          : status === "active"
+            ? stage.ctaLabel || "Ir a cargar documentos"
+            : prevStage
+              ? `Se habilitará al completar ${prevStage.name}`
+              : "Se habilitará al completar la etapa anterior";
+      }
     } else if (stage.systemKey === "contract") {
       badge = isCompleted
         ? "Completada • Contrato firmado"
@@ -408,7 +418,15 @@ export function buildPhasesFromStages(
 
     let nextStepTitle;
     let nextStepDescription;
-    if (status === "completed") {
+    if (isDocsStage && hasRejectedDocs) {
+      const rejectedSummary = rejectedDocs
+        .map((d) =>
+          d.reviewReason ? `${d.title} (${d.reviewReason})` : d.title
+        )
+        .join("; ");
+      nextStepTitle = "Acción requerida: vuelve a subir tu documentación";
+      nextStepDescription = `El staff rechazó ${rejectedDocs.length === 1 ? "un documento" : `${rejectedDocs.length} documentos`}: ${rejectedSummary}. Reemplázalo en Mis documentos y envíalo nuevamente a validación.`;
+    } else if (status === "completed") {
       nextStepTitle = nextStage
         ? `Avanza a Fase ${stepNumber + 1}: ${nextStage.name}`
         : "¡Proceso de ingreso completado!";
@@ -446,6 +464,8 @@ export function buildPhasesFromStages(
       nextStageName: nextStage ? nextStage.name : null,
       prevStageId: prevStage ? prevStage.id : null,
       prevStageName: prevStage ? prevStage.name : null,
+      hasRejectionWarning: isDocsStage && hasRejectedDocs,
+      rejectedDocs: isDocsStage ? rejectedDocs : [],
       isRequired: stage.isRequired !== false,
       systemKey: stage.systemKey || null,
       shortTitle: `${stepNumber}. ${stage.name}`,

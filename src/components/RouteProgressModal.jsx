@@ -32,6 +32,7 @@ export default function RouteProgressModal({
   open,
   phases,
   activePhaseId,
+  darkMode = true,
   onSelectPhase,
   onClose,
   onPhaseAction,
@@ -96,15 +97,27 @@ export default function RouteProgressModal({
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[820px] max-h-[88vh] md:max-h-full overflow-y-auto rounded-[24px] border border-violet-300/35 bg-gradient-to-br from-[#1B0F47]/97 via-[#150A38]/97 to-[#110730]/98 text-white shadow-[0_28px_85px_rgba(5,2,20,0.88),0_0_50px_rgba(124,77,255,0.2)] backdrop-blur-2xl"
+            className={`relative w-full max-w-[820px] max-h-[88vh] md:max-h-full overflow-y-auto rounded-[24px] border backdrop-blur-2xl ${
+              darkMode
+                ? "border-violet-300/35 bg-gradient-to-br from-[#1B0F47]/97 via-[#150A38]/97 to-[#110730]/98 text-white shadow-[0_28px_85px_rgba(5,2,20,0.88),0_0_50px_rgba(124,77,255,0.2)]"
+                : "border-violet-300/80 bg-gradient-to-br from-white via-[#FAF8FF] to-[#F2ECFF] text-[#1c103d] shadow-[0_28px_80px_rgba(45,20,110,0.2)]"
+            }`}
           >
-            {/* Header with full-width bottom divider matching Penpot */}
-            <div className="flex items-start justify-between gap-4 px-6 sm:px-8 pt-6 pb-5 border-b border-violet-400/20">
+            {/* Header */}
+            <div
+              className={`flex items-start justify-between gap-4 px-6 sm:px-8 pt-6 pb-5 border-b ${
+                darkMode ? "border-violet-400/20" : "border-violet-200"
+              }`}
+            >
               <div>
-                <h2 className="text-xl sm:text-[23px] font-bold tracking-tight text-white">
+                <h2 className="text-xl sm:text-[23px] font-bold tracking-tight">
                   Tu ruta de ingreso en Riwi
                 </h2>
-                <p className="mt-1 text-xs sm:text-[13.5px] text-violet-200/80">
+                <p
+                  className={`mt-1 text-xs sm:text-[13.5px] ${
+                    darkMode ? "text-violet-200/80" : "text-[#493280]"
+                  }`}
+                >
                   Pasa el cursor sobre cada icono para conocer cada fase del proceso.
                 </p>
               </div>
@@ -112,7 +125,11 @@ export default function RouteProgressModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar modal"
-                className="w-9 h-9 rounded-full border border-violet-300/30 bg-white/[0.06] flex items-center justify-center text-violet-100 hover:bg-violet-500/30 hover:text-white cursor-pointer transition-colors shrink-0"
+                className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
+                  darkMode
+                    ? "border-violet-300/30 bg-white/[0.06] text-violet-100 hover:bg-violet-500/30 hover:text-white"
+                    : "border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100"
+                }`}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -188,8 +205,12 @@ export default function RouteProgressModal({
                           isFocused
                             ? `${nodeSizeFocused} bg-gradient-to-br from-[#8358FF] via-[#6D3EF2] to-[#5726CC] text-white border-2 border-violet-200 riwi-node-glow z-20`
                             : isDone
-                              ? `${nodeSizeIdle} bg-emerald-500/25 text-emerald-200 border-2 border-emerald-400/60 hover:scale-105 z-10`
-                              : `${nodeSizeIdle} bg-[#211450]/85 text-violet-300/75 border border-violet-400/35 hover:border-violet-300/75 hover:scale-105 z-10`
+                              ? darkMode
+                                ? `${nodeSizeIdle} bg-emerald-500/25 text-emerald-200 border-2 border-emerald-400/60 hover:scale-105 z-10`
+                                : `${nodeSizeIdle} bg-emerald-100 text-emerald-700 border-2 border-emerald-400 hover:scale-105 z-10`
+                              : darkMode
+                                ? `${nodeSizeIdle} bg-[#211450]/85 text-violet-300/75 border border-violet-400/35 hover:border-violet-300/75 hover:scale-105 z-10`
+                                : `${nodeSizeIdle} bg-white text-violet-700 border border-violet-300 shadow-sm hover:border-violet-500 hover:scale-105 z-10`
                         }`}
                       >
                         <StageIcon
@@ -215,6 +236,7 @@ export default function RouteProgressModal({
                 <StageDetailPanel
                   phase={activePhase}
                   variant="modal"
+                  darkMode={darkMode}
                   onPhaseAction={onPhaseAction}
                   onSelectPhase={onSelectPhase}
                 />

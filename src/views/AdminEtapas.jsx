@@ -578,7 +578,13 @@ export default function AdminEtapas({
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-[#7C4DFF]/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-200">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+              darkMode
+                ? "border-violet-400/35 bg-[#7C4DFF]/20 text-violet-200"
+                : "border-violet-300 bg-violet-100 text-violet-800"
+            }`}
+          >
             <Layers className="w-3.5 h-3.5" />
             Panel de administración
           </span>
@@ -690,10 +696,10 @@ export default function AdminEtapas({
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl border px-4 py-3.5 backdrop-blur-md ${
+              className={`riwi-hover-card rounded-2xl border px-4 py-3.5 backdrop-blur-md ${
                 darkMode
                   ? "border-violet-400/25 bg-[#180C42]/80 text-white"
-                  : "border-violet-300/80 bg-white/80 text-[#1c103d]"
+                  : "border-violet-200/90 bg-white/88 text-[#1c103d] shadow-[0_8px_24px_rgba(67,32,158,0.06)]"
               }`}
             >
               <div className="flex items-center justify-between gap-2">

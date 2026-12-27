@@ -14,6 +14,7 @@ import {
   Clock,
   Lock,
   AlertCircle,
+  AlertTriangle,
   Search,
   Plus,
   X,
@@ -38,10 +39,16 @@ import {
 } from "../data/documentsStore.js";
 import { formatUpdateDate } from "../data/onboardingData.js";
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, darkMode = true }) {
   if (status === "approved") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-200">
+      <span
+        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+          darkMode
+            ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
+            : "border-emerald-300 bg-emerald-100 text-emerald-800"
+        }`}
+      >
         <CheckCircle2 className="w-3 h-3" />
         Aprobado
       </span>
@@ -49,7 +56,13 @@ function StatusBadge({ status }) {
   }
   if (status === "in_review") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/45 bg-sky-500/20 px-2.5 py-0.5 text-[10.5px] font-bold text-sky-200">
+      <span
+        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+          darkMode
+            ? "border-sky-400/45 bg-sky-500/20 text-sky-200"
+            : "border-sky-300 bg-sky-100 text-sky-800"
+        }`}
+      >
         <Clock className="w-3 h-3" />
         En revisión del staff
       </span>
@@ -57,14 +70,26 @@ function StatusBadge({ status }) {
   }
   if (status === "rejected") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/45 bg-rose-500/20 px-2.5 py-0.5 text-[10.5px] font-bold text-rose-200">
+      <span
+        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+          darkMode
+            ? "border-rose-400/50 bg-rose-500/20 text-rose-200"
+            : "border-rose-300 bg-rose-100 text-rose-800"
+        }`}
+      >
         <AlertCircle className="w-3 h-3" />
         Requiere corrección
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-200">
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+        darkMode
+          ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+          : "border-emerald-300 bg-emerald-100 text-emerald-800"
+      }`}
+    >
       <FileCheck2 className="w-3 h-3" />
       Cargado
     </span>
@@ -101,15 +126,21 @@ function RequiredSlotCard({
     }
   }
 
-  const cardClass = uploadedDoc
+  const isRejected = uploadedDoc?.status === "rejected";
+
+  const cardClass = isRejected
     ? darkMode
-      ? "border-emerald-400/40 bg-gradient-to-br from-[#1C124E]/90 to-[#140B38]/95 shadow-[0_0_24px_rgba(16,185,129,0.12)]"
-      : "border-emerald-400 bg-white/95 shadow-md"
-    : dragging
-      ? "border-violet-300 bg-[#7C4DFF]/25 shadow-[0_0_24px_rgba(124,77,255,0.35)]"
-      : darkMode
-        ? "border-violet-400/28 bg-[#190D46]/80 hover:border-violet-300/50"
-        : "border-violet-300 bg-white/85 hover:border-violet-500";
+      ? "border-rose-400/60 bg-gradient-to-br from-rose-950/45 via-[#250E3A]/92 to-[#160A36]/95 shadow-[0_0_26px_rgba(244,63,94,0.22)]"
+      : "border-rose-400 bg-rose-50/90 shadow-md"
+    : uploadedDoc
+      ? darkMode
+        ? "border-emerald-400/40 bg-gradient-to-br from-[#1C124E]/90 to-[#140B38]/95 shadow-[0_0_24px_rgba(16,185,129,0.12)]"
+        : "border-emerald-400 bg-white/95 shadow-md"
+      : dragging
+        ? "border-violet-300 bg-[#7C4DFF]/25 shadow-[0_0_24px_rgba(124,77,255,0.35)]"
+        : darkMode
+          ? "border-violet-400/28 bg-[#190D46]/80 hover:border-violet-300/50"
+          : "border-violet-300 bg-white/85 hover:border-violet-500";
 
   return (
     <div
@@ -124,7 +155,7 @@ function RequiredSlotCard({
         const file = e.dataTransfer?.files?.[0];
         if (file) handleFileChange(file);
       }}
-      className={`rounded-[20px] border p-5 flex flex-col justify-between transition-all backdrop-blur-md ${cardClass}`}
+      className={`riwi-hover-card rounded-[20px] border p-5 flex flex-col justify-between transition-all backdrop-blur-md ${cardClass}`}
     >
       <input
         ref={fileInputRef}
@@ -139,18 +170,32 @@ function RequiredSlotCard({
         <div className="flex items-start justify-between gap-2">
           <div
             className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-              uploadedDoc
-                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
-                : "bg-[#7C4DFF]/20 border-violet-400/35 text-[#B49BFF]"
+              isRejected
+                ? "bg-rose-500/25 border-rose-400/60 text-rose-200"
+                : uploadedDoc
+                  ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                  : "bg-[#7C4DFF]/20 border-violet-400/35 text-[#B49BFF]"
             }`}
           >
-            {uploadedDoc ? <FileCheck2 className="w-5 h-5" /> : <FileUp className="w-5 h-5" />}
+            {isRejected ? (
+              <AlertTriangle className="w-5 h-5" />
+            ) : uploadedDoc ? (
+              <FileCheck2 className="w-5 h-5" />
+            ) : (
+              <FileUp className="w-5 h-5" />
+            )}
           </div>
 
           {uploadedDoc ? (
-            <StatusBadge status={uploadedDoc.status} />
+            <StatusBadge status={uploadedDoc.status} darkMode={darkMode} />
           ) : (
-            <span className="inline-flex items-center rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[10.5px] font-bold text-amber-200">
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${
+                darkMode
+                  ? "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                  : "border-amber-300 bg-amber-100 text-amber-900"
+              }`}
+            >
               Pendiente
             </span>
           )}
@@ -191,6 +236,29 @@ function RequiredSlotCard({
             <div className="mt-2 text-[10.5px] opacity-70">
               Subido: {formatUpdateDate(uploadedDoc.uploadedAt)}
             </div>
+            {isRejected && (
+              <div
+                className={`mt-2.5 rounded-lg border px-2.5 py-2 text-[11px] leading-snug ${
+                  darkMode
+                    ? "border-rose-400/45 bg-rose-500/18 text-rose-100"
+                    : "border-rose-300 bg-rose-100/80 text-rose-950"
+                }`}
+              >
+                <div
+                  className={`font-bold flex items-center gap-1 ${
+                    darkMode ? "text-rose-200" : "text-rose-800"
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Rechazado por el staff — sube el archivo de nuevo</span>
+                </div>
+                {uploadedDoc.reviewReason && (
+                  <p className={`mt-1 ${darkMode ? "text-rose-100/90" : "text-rose-900"}`}>
+                    Motivo: {uploadedDoc.reviewReason}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <button
@@ -248,15 +316,17 @@ function RequiredSlotCard({
             type="button"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
-            title="Reemplazar archivo"
+            title={isRejected ? "Subir archivo corregido" : "Reemplazar archivo"}
             className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-semibold cursor-pointer transition-colors ${
-              darkMode
-                ? "border-violet-400/25 bg-white/[0.04] text-violet-100 hover:bg-violet-500/25"
-                : "border-violet-200 bg-white text-violet-800 hover:bg-violet-100"
+              isRejected
+                ? "flex-1 border-rose-300/60 bg-rose-500 hover:bg-rose-600 text-white shadow-[0_0_14px_rgba(244,63,94,0.45)]"
+                : darkMode
+                  ? "border-violet-400/25 bg-white/[0.04] text-violet-100 hover:bg-violet-500/25"
+                  : "border-violet-200 bg-white text-violet-800 hover:bg-violet-100"
             }`}
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Cambiar</span>
+            <span>{isRejected ? "Subir de nuevo" : "Cambiar"}</span>
           </button>
 
           <button
@@ -351,6 +421,11 @@ export default function Documentos({
         slotId,
         customTitle,
         ownerEmail,
+        ownerName: user?.name || "",
+        ownerDocument:
+          user?.documentType && user?.documentNumber
+            ? `${user.documentType} ${user.documentNumber}`
+            : "",
       });
       if (slotId === "extra") {
         setExtraTitle("");
@@ -423,7 +498,13 @@ export default function Documentos({
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-[#7C4DFF]/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-200">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+              darkMode
+                ? "border-violet-400/35 bg-[#7C4DFF]/20 text-violet-200"
+                : "border-violet-300 bg-violet-100 text-violet-800"
+            }`}
+          >
             <FolderOpen className="w-3.5 h-3.5" />
             Fase 2 • Documentación
           </span>
@@ -474,16 +555,20 @@ export default function Documentos({
           },
           {
             label: "Estado de envío",
-            value: docsSubmitted
-              ? "En revisión"
-              : requiredStats.allUploaded
-                ? "Listo para enviar"
-                : "Pendiente",
-            sub: docsSubmitted
-              ? "Validación del staff"
-              : englishDone
-                ? "Fase habilitada"
-                : "Pre-carga disponible",
+            value: requiredStats.hasRejected
+              ? "Requiere corrección"
+              : docsSubmitted
+                ? "En revisión"
+                : requiredStats.allUploaded
+                  ? "Listo para enviar"
+                  : "Pendiente",
+            sub: requiredStats.hasRejected
+              ? `${requiredStats.rejectedDocs.length} documento(s) rechazado(s)`
+              : docsSubmitted
+                ? "Validación del staff"
+                : englishDone
+                  ? "Fase habilitada"
+                  : "Pre-carga disponible",
             icon: Sparkles,
           },
           {
@@ -499,10 +584,10 @@ export default function Documentos({
           return (
             <div
               key={kpi.label}
-              className={`rounded-2xl border px-4 py-3.5 backdrop-blur-md ${
+              className={`riwi-hover-card rounded-2xl border px-4 py-3.5 backdrop-blur-md ${
                 darkMode
                   ? "border-violet-400/25 bg-[#180C42]/80 text-white"
-                  : "border-violet-300/80 bg-white/80 text-[#1c103d]"
+                  : "border-violet-200/90 bg-white/88 text-[#1c103d] shadow-[0_8px_24px_rgba(67,32,158,0.06)]"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -519,6 +604,61 @@ export default function Documentos({
           );
         })}
       </div>
+
+      {/* Rejected Documents Warning Banner */}
+      {requiredStats.hasRejected && (
+        <div
+          role="alert"
+          className={`mt-4 rounded-2xl border px-4 sm:px-5 py-4 ${
+            darkMode
+              ? "border-rose-400/55 bg-gradient-to-r from-rose-950/75 via-[#2D0E3F]/90 to-[#1A0B3B]/90 text-rose-50 shadow-[0_0_26px_rgba(244,63,94,0.22)]"
+              : "border-rose-300 bg-gradient-to-r from-rose-50 via-[#FFF5F7] to-white text-rose-950 shadow-[0_12px_28px_rgba(225,29,72,0.1)]"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                darkMode
+                  ? "bg-rose-500/25 border-rose-400/60 text-rose-200"
+                  : "bg-rose-100 border-rose-300 text-rose-700"
+              }`}
+            >
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className={`text-[14.5px] font-bold ${darkMode ? "text-white" : "text-rose-950"}`}>
+                Acción requerida: {requiredStats.rejectedDocs.length === 1 ? "un documento fue rechazado" : `${requiredStats.rejectedDocs.length} documentos fueron rechazados`} por el staff
+              </h3>
+              <p
+                className={`mt-0.5 text-xs leading-relaxed ${
+                  darkMode ? "text-rose-100/90" : "text-rose-800"
+                }`}
+              >
+                Revisa las observaciones, reemplaza el archivo correspondiente con el botón{" "}
+                <strong>Subir de nuevo</strong> y vuelve a enviarlo a validación.
+              </p>
+              <ul className="mt-2.5 space-y-1.5 text-xs">
+                {requiredStats.rejectedDocs.map((doc) => (
+                  <li
+                    key={doc.id}
+                    className={`rounded-lg border px-3 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
+                      darkMode
+                        ? "border-rose-400/35 bg-rose-500/15"
+                        : "border-rose-200 bg-white/90"
+                    }`}
+                  >
+                    <strong className={darkMode ? "text-white" : "text-rose-950"}>{doc.title}</strong>
+                    <span className={darkMode ? "text-rose-200/80" : "text-rose-700"}>({doc.fileName}):</span>
+                    <span className={darkMode ? "text-rose-100" : "text-rose-900"}>
+                      {doc.reviewReason || "Vuelve a subir un archivo válido y legible."}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Upload Error Alert */}
       {uploadError && (
@@ -583,26 +723,38 @@ export default function Documentos({
         {/* Submission Banner */}
         <div
           className={`mt-4 rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 backdrop-blur-md ${
-            docsSubmitted
-              ? "border-emerald-400/45 bg-gradient-to-r from-emerald-500/18 via-[#1B124D]/90 to-[#160B3B]/90"
-              : requiredStats.allUploaded
-                ? "border-[#A78BFA]/65 bg-gradient-to-r from-[#6B3BF0]/30 via-[#2C1674]/85 to-[#180C44]/90 shadow-[0_0_28px_rgba(124,77,255,0.28)]"
-                : darkMode
-                  ? "border-violet-400/25 bg-[#180C42]/80"
-                  : "border-violet-300 bg-white/80"
+            requiredStats.hasRejected
+              ? darkMode
+                ? "border-rose-400/55 bg-gradient-to-r from-rose-950/60 via-[#280D3E]/90 to-[#180B3B]/90"
+                : "border-rose-300 bg-gradient-to-r from-rose-50 via-[#FFF5F7] to-white"
+              : docsSubmitted
+                ? darkMode
+                  ? "border-emerald-400/45 bg-gradient-to-r from-emerald-500/18 via-[#1B124D]/90 to-[#160B3B]/90"
+                  : "border-emerald-300 bg-gradient-to-r from-emerald-50 via-[#F2FDF7] to-white"
+                : requiredStats.allUploaded
+                  ? darkMode
+                    ? "border-[#A78BFA]/65 bg-gradient-to-r from-[#6B3BF0]/30 via-[#2C1674]/85 to-[#180C44]/90 shadow-[0_0_28px_rgba(124,77,255,0.28)]"
+                    : "border-violet-300 bg-gradient-to-r from-[#EFE9FF] via-[#F7F4FF] to-white shadow-[0_10px_28px_rgba(109,40,217,0.1)]"
+                  : darkMode
+                    ? "border-violet-400/25 bg-[#180C42]/80"
+                    : "border-violet-200/90 bg-white/88 shadow-sm"
           }`}
         >
           <div className="flex items-start gap-3">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                docsSubmitted
-                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
-                  : requiredStats.allUploaded && englishDone
-                    ? "bg-[#7C4DFF]/35 border-violet-300/60 text-white"
-                    : "bg-[#261662] border-violet-400/30 text-violet-300"
+                requiredStats.hasRejected
+                  ? "bg-rose-500/25 border-rose-400/60 text-rose-200"
+                  : docsSubmitted
+                    ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+                    : requiredStats.allUploaded && englishDone
+                      ? "bg-[#7C4DFF]/35 border-violet-300/60 text-white"
+                      : "bg-[#261662] border-violet-400/30 text-violet-300"
               }`}
             >
-              {docsSubmitted ? (
+              {requiredStats.hasRejected ? (
+                <AlertTriangle className="w-5 h-5" />
+              ) : docsSubmitted ? (
                 <CheckCircle2 className="w-5 h-5" />
               ) : !englishDone ? (
                 <Lock className="w-5 h-5" />
@@ -612,28 +764,32 @@ export default function Documentos({
             </div>
             <div>
               <h3 className="text-[14.5px] font-bold">
-                {docsSubmitted
-                  ? "Documentación enviada a validación del staff ✓"
-                  : requiredStats.allUploaded
-                    ? englishDone
-                      ? "¡Tus 3 documentos obligatorios están listos!"
-                      : "Documentos listos • Falta completar Exámenes de ingreso"
-                    : `Te ${requiredStats.missingSlots.length === 1 ? "falta" : "faltan"} ${requiredStats.missingSlots.length} documento${requiredStats.missingSlots.length === 1 ? "" : "s"} obligatorio${requiredStats.missingSlots.length === 1 ? "" : "s"}`}
+                {requiredStats.hasRejected
+                  ? "Corrige tus documentos rechazados para volver a enviar"
+                  : docsSubmitted
+                    ? "Documentación enviada a validación del staff ✓"
+                    : requiredStats.allUploaded
+                      ? englishDone
+                        ? "¡Tus 3 documentos obligatorios están listos!"
+                        : "Documentos listos • Falta completar Exámenes de ingreso"
+                      : `Te ${requiredStats.missingSlots.length === 1 ? "falta" : "faltan"} ${requiredStats.missingSlots.length} documento${requiredStats.missingSlots.length === 1 ? "" : "s"} obligatorio${requiredStats.missingSlots.length === 1 ? "" : "s"}`}
               </h3>
               <p className="mt-0.5 text-xs opacity-85 leading-relaxed">
-                {docsSubmitted
-                  ? "Nuestro equipo validará tus archivos en un plazo estimado de 24 a 48 horas hábiles. Ya puedes avanzar a la siguiente fase en Mi progreso."
-                  : requiredStats.allUploaded
-                    ? englishDone
-                      ? "Haz clic en el botón para enviar tu documentación oficial y desbloquear automáticamente la Fase 3: Firma de contrato."
-                      : "Tus archivos ya quedaron guardados. Completa primero la Prueba de Inglés en Mi progreso para habilitar el envío oficial."
-                    : `Pendientes: ${requiredStats.missingSlots.map((s) => s.shortTitle).join(", ")}.`}
+                {requiredStats.hasRejected
+                  ? "Reemplaza los archivos marcados con advertencia roja arriba. Una vez corregidos podrás enviarlos nuevamente a validación."
+                  : docsSubmitted
+                    ? "Nuestro equipo validará tus archivos en un plazo estimado de 24 a 48 horas hábiles. Ya puedes avanzar a la siguiente fase en Mi progreso."
+                    : requiredStats.allUploaded
+                      ? englishDone
+                        ? "Haz clic en el botón para enviar tu documentación oficial y desbloquear automáticamente la Fase 3: Firma de contrato."
+                        : "Tus archivos ya quedaron guardados. Completa primero la Prueba de Inglés en Mi progreso para habilitar el envío oficial."
+                      : `Pendientes: ${requiredStats.missingSlots.map((s) => s.shortTitle).join(", ")}.`}
               </p>
             </div>
           </div>
 
           <div className="shrink-0">
-            {docsSubmitted ? (
+            {docsSubmitted && !requiredStats.hasRejected ? (
               <button
                 type="button"
                 onClick={onGoProgress}
@@ -654,10 +810,10 @@ export default function Documentos({
             ) : (
               <button
                 type="button"
-                disabled={!requiredStats.allUploaded}
+                disabled={!requiredStats.allUploaded || requiredStats.hasRejected}
                 onClick={() => onSubmitDocuments?.()}
                 className={`w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-[13px] font-semibold transition-all ${
-                  requiredStats.allUploaded
+                  requiredStats.allUploaded && !requiredStats.hasRejected
                     ? "text-white riwi-glow-btn cursor-pointer active:scale-[0.98]"
                     : "border border-violet-400/25 bg-[#231457]/60 text-violet-300/50 cursor-not-allowed"
                 }`}
@@ -784,7 +940,13 @@ export default function Documentos({
 
           {/* Documents List */}
           {filteredDocuments.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-violet-400/25 bg-[#120833]/45 px-6 py-10 text-center">
+            <div
+              className={`mt-5 rounded-2xl border border-dashed px-6 py-10 text-center ${
+                darkMode
+                  ? "border-violet-400/25 bg-[#120833]/45"
+                  : "border-violet-300 bg-violet-50/70"
+              }`}
+            >
               <FolderOpen className="w-9 h-9 mx-auto text-violet-400/75 mb-2.5" />
               <p className="text-sm font-semibold">
                 {documents.length === 0
@@ -805,14 +967,28 @@ export default function Documentos({
                   <div
                     key={doc.id}
                     className={`rounded-2xl border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                      darkMode
-                        ? "border-violet-400/22 bg-[#160B3B]/80 hover:border-violet-300/45"
-                        : "border-violet-200 bg-violet-50/60 hover:border-violet-400"
+                      doc.status === "rejected"
+                        ? darkMode
+                          ? "border-rose-400/50 bg-rose-950/30"
+                          : "border-rose-300 bg-rose-50/80"
+                        : darkMode
+                          ? "border-violet-400/22 bg-[#160B3B]/80 hover:border-violet-300/45"
+                          : "border-violet-200 bg-violet-50/60 hover:border-violet-400"
                     }`}
                   >
                     <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#7C4DFF]/22 border border-violet-400/35 flex items-center justify-center text-violet-200 shrink-0">
-                        <DocTypeIcon doc={doc} />
+                      <div
+                        className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                          doc.status === "rejected"
+                            ? "bg-rose-500/25 border-rose-400/55 text-rose-200"
+                            : "bg-[#7C4DFF]/22 border-violet-400/35 text-violet-200"
+                        }`}
+                      >
+                        {doc.status === "rejected" ? (
+                          <AlertTriangle className="w-5 h-5" />
+                        ) : (
+                          <DocTypeIcon doc={doc} />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -822,13 +998,17 @@ export default function Documentos({
                           <span
                             className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
                               doc.isRequired
-                                ? "border-violet-400/35 bg-[#7C4DFF]/20 text-violet-100"
-                                : "border-violet-400/20 bg-white/[0.05] text-violet-200/80"
+                                ? darkMode
+                                  ? "border-violet-400/35 bg-[#7C4DFF]/20 text-violet-100"
+                                  : "border-violet-300 bg-violet-100 text-violet-900"
+                                : darkMode
+                                  ? "border-violet-400/20 bg-white/[0.05] text-violet-200/80"
+                                  : "border-slate-300 bg-slate-100 text-slate-700"
                             }`}
                           >
                             {doc.isRequired ? "Obligatorio" : slot.shortTitle}
                           </span>
-                          <StatusBadge status={doc.status} />
+                          <StatusBadge status={doc.status} darkMode={darkMode} />
                         </div>
 
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] opacity-75">
@@ -840,6 +1020,24 @@ export default function Documentos({
                           <span>•</span>
                           <span>Subido: {formatUpdateDate(doc.uploadedAt)}</span>
                         </div>
+
+                        {doc.status === "rejected" && (
+                          <div
+                            className={`mt-1.5 text-[11.5px] flex items-start gap-1.5 ${
+                              darkMode ? "text-rose-200" : "text-rose-800"
+                            }`}
+                          >
+                            <AlertTriangle
+                              className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                                darkMode ? "text-rose-300" : "text-rose-600"
+                              }`}
+                            />
+                            <span>
+                              <strong>Advertencia:</strong>{" "}
+                              {doc.reviewReason || "Documento rechazado por el staff. Vuelve a subirlo."}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 

@@ -14,9 +14,14 @@
   "sizeBytes": 482910,
   "uploadedAt": "2026-12-27T15:35:00.000Z",
   "submittedAt": null,
+  "reviewedAt": null,
+  "reviewedBy": null,
+  "reviewReason": "",
   "status": "uploaded",
   "notes": "",
-  "ownerEmail": "milton.ortega@riwi.io"
+  "ownerEmail": "milton.ortega@riwi.io",
+  "ownerName": "Milton Ortega",
+  "ownerDocument": "CC 1000123456"
 }
 ```
 
@@ -94,3 +99,38 @@ Response (`200 OK`):
 - Must verify the requesting user owns `docId` (or has role `"admin"`).
 - Return `Content-Type` matching `mimeType` and `Content-Disposition: inline; filename="..."` (for PDF/image preview modal) or `attachment; filename="..."` (for downloads).
 - Only PDF (`application/pdf`) and images (`image/png`, `image/jpeg`, `image/webp`) are rendered in the inline preview modal; Word files (`doc`, `docx`) trigger direct download.
+
+## 6. Admin Review Endpoints (`/admin/documentos`)
+
+### List Documents Grouped by User — `GET /api/v1/admin/documents`
+Response (`200 OK`):
+```json
+{
+  "users": [
+    {
+      "ownerEmail": "milton.ortega@riwi.io",
+      "ownerName": "Milton Ortega",
+      "ownerDocument": "CC 1000123456",
+      "counts": {
+        "total": 3,
+        "pending": 2,
+        "approved": 1,
+        "rejected": 0,
+        "requiredUploaded": 3
+      },
+      "latestActivityAt": "2026-12-27T15:40:00.000Z",
+      "documents": []
+    }
+  ]
+}
+```
+
+### Approve or Reject Document — `PATCH /api/v1/admin/documents/:docId/review`
+Request:
+```json
+{
+  "status": "rejected",
+  "reviewReason": "Imagen borrosa o ilegible. Sube ambas caras en buena resolución."
+}
+```
+Response (`200 OK`): updated `DocumentDTO` with `status`, `reviewReason`, `reviewedAt`, `reviewedBy`. When `status === "rejected"`, backend removes `stage-docs` from the learner's `completedStageIds`.

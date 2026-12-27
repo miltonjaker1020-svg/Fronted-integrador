@@ -17,10 +17,11 @@
 | `/` | Public | Any | None (static landing) |
 | `/login` | `RedirectIfAuthenticated` | Unauthenticated | Learner OTP request + verify |
 | `/admin/login` | `RedirectIfAuthenticated(adminOnly)` | Unauthenticated or `learner` switching to admin | Admin login |
-| `/app/inicio` | `RequireAuth` | `learner`, `admin` | Active user profile + baseline exam summary |
-| `/app/progreso` | `RequireAuth` | `learner`, `admin` | Active stages + learner progress (`completedStageIds`, `stageUpdatedAtMap`) + exam statuses |
-| `/app/documentos` | `RequireAuth` | `learner`, `admin` | Uploaded documents list + required slot status + binary upload/preview/download + submit validation |
+| `/app/inicio` | `RequireAuth` | `learner`, `admin` | Active phase, completed phases, uploaded documents & rejected document alerts (view dynamically adapts per active phase) |
+| `/app/progreso` | `RequireAuth` | `learner`, `admin` | Active stages + learner progress (`completedStageIds`, `stageUpdatedAtMap`) + exam statuses + rejected document warnings |
+| `/app/documentos` | `RequireAuth` | `learner`, `admin` | Uploaded documents list + required slot status + rejection reasons + binary upload/preview/download + submit validation |
 | `/admin/etapas` | `RequireAdmin` | `admin` only | All stages (active + inactive), stage CRUD, reorder, custom icon library CRUD |
+| `/admin/documentos` | `RequireAdmin` | `admin` only | All learner documents grouped by user, inline preview/download, approve/reject with `reviewReason` |
 
 ## Standard Response Envelopes
 

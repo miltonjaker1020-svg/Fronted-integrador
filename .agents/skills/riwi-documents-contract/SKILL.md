@@ -19,7 +19,8 @@ This skill covers `src/data/documentsStore.js` and `src/views/Documentos.jsx` (`
 | `GET` | `/api/v1/learners/me/documents/:docId/content` | Authenticated | Stream file bytes (`?disposition=inline` for PDF/image modal preview; `?disposition=attachment` for download) |
 | `DELETE` | `/api/v1/learners/me/documents/:docId` | Authenticated | Delete uploaded document (and remove object from storage) |
 | `POST` | `/api/v1/learners/me/documents/submit` | Authenticated | Submit uploaded required documents for staff review; transitions statuses to `"in_review"` and completes `stage-docs` |
-| `PATCH` | `/api/v1/admin/documents/:docId/review` | `admin` | Staff approves (`"approved"`) or rejects (`"rejected"`) a document with optional `notes` |
+| `GET` | `/api/v1/admin/documents` | `admin` | List all learner documents grouped by user (`?status=all|pending|approved|rejected&q=...`) for `/admin/documentos` |
+| `PATCH` | `/api/v1/admin/documents/:docId/review` | `admin` | Staff approves (`"approved"`) or rejects (`"rejected"`) a document with required `reviewReason` on reject |
 
 ## Business Rules
 
@@ -39,6 +40,10 @@ This skill covers `src/data/documentsStore.js` and `src/views/Documentos.jsx` (`
      1. `stage-exams` completed (otherwise return `409` with `code: "EXAMS_NOT_COMPLETED"`).
      2. All 3 required slots uploaded (`identity`, `diploma`, `resume`; otherwise return `400` with `code: "MISSING_REQUIRED_DOCUMENTS"` and `missingSlots`).
    - On success: update non-approved learner documents to `status: "in_review"`, stamp `submittedAt`, mark `stage-docs` completed in learner progress, and unlock `stage-contract`.
+6. **Admin Rejection Cascade:**
+   - When an admin rejects a document (`status: "rejected"`), require a non-empty `reviewReason` (min 5 chars, max 240 chars) and stamp `reviewedAt` and `reviewedBy`.
+   - Rejecting a document MUST mark `stage-docs` as **incomplete** (re-locking `stage-contract` if not yet signed) so `/app/documentos`, `/app/progreso`, and `/app/inicio` immediately alert the learner to re-upload the file.
+   - When the learner uploads a replacement file to that slot, its status resets to `"uploaded"` with an empty `reviewReason`, allowing them to re-submit for validation.
 
 ## Full Schemas
 
