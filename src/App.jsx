@@ -4,6 +4,7 @@ import Login from "./views/Login.jsx";
 import AdminLogin from "./views/AdminLogin.jsx";
 import Inicio from "./views/Inicio.jsx";
 import MiProgreso from "./views/MiProgreso.jsx";
+import Documentos from "./views/Documentos.jsx";
 import AdminEtapas from "./views/AdminEtapas.jsx";
 import AppShell from "./components/AppShell.jsx";
 import RouteProgressModal from "./components/RouteProgressModal.jsx";
@@ -18,6 +19,8 @@ import {
   DEFAULT_STAGES,
   loadStages,
   saveStages,
+  loadProgressState,
+  saveProgressState,
   normalizeStageOrders,
   reorderStages,
   insertStageAtOrder,
@@ -25,11 +28,17 @@ import {
   createStageId,
   buildPhasesFromStages,
 } from "./data/onboardingData.js";
+import {
+  useUploadedDocuments,
+  getRequiredCompletionStats,
+  markUserDocumentsInReview,
+} from "./data/documentsStore.js";
 
 const NAV_TO_PATH = {
   inicio: "/app/inicio",
   evaluaciones: "/app/evaluaciones",
   progreso: "/app/progreso",
+  documentos: "/app/documentos",
   logros: "/app/logros",
   configuracion: "/app/configuracion",
   ayuda: "/app/ayuda",
@@ -40,6 +49,7 @@ const PATH_TO_NAV = {
   "/app/inicio": "inicio",
   "/app/evaluaciones": "evaluaciones",
   "/app/progreso": "progreso",
+  "/app/documentos": "documentos",
   "/app/logros": "logros",
   "/app/configuracion": "configuracion",
   "/app/ayuda": "ayuda",
@@ -75,22 +85,37 @@ export default function App() {
 
   const [darkMode, setDarkMode] = useState(true);
   const [stages, setStages] = useState(() => loadStages());
-  const [completedStageIds, setCompletedStageIds] = useState([]);
+  const [completedStageIds, setCompletedStageIds] = useState(
+    () => loadProgressState().completedStageIds
+  );
+  const [stageUpdatedAtMap, setStageUpdatedAtMap] = useState(
+    () => loadProgressState().stageUpdatedAtMap
+  );
   const [routeModalOpen, setRouteModalOpen] = useState(false);
   const [modalPhaseId, setModalPhaseId] = useState("stage-exams");
   const [toastMsg, setToastMsg] = useState("");
+
+  const userDocuments = useUploadedDocuments(user?.email || "");
+  const docStats = useMemo(
+    () => getRequiredCompletionStats(userDocuments),
+    [userDocuments]
+  );
 
   useEffect(() => {
     saveStages(stages);
   }, [stages]);
 
   useEffect(() => {
+    saveProgressState({ completedStageIds, stageUpdatedAtMap });
+  }, [completedStageIds, stageUpdatedAtMap]);
+
+  useEffect(() => {
     setRouteModalOpen(false);
   }, [location.pathname]);
 
   const phases = useMemo(
-    () => buildPhasesFromStages(stages, completedStageIds),
-    [stages, completedStageIds]
+    () => buildPhasesFromStages(stages, completedStageIds, stageUpdatedAtMap),
+    [stages, completedStageIds, stageUpdatedAtMap]
   );
 
   const englishDone = completedStageIds.includes("stage-exams");
@@ -127,6 +152,10 @@ export default function App() {
 
   function markStageCompleted(stageId) {
     setCompletedStageIds((prev) => (prev.includes(stageId) ? prev : [...prev, stageId]));
+    setStageUpdatedAtMap((prev) => ({
+      ...prev,
+      [stageId]: new Date().toISOString(),
+    }));
   }
 
   function handleCompleteEnglish() {
@@ -135,15 +164,34 @@ export default function App() {
   }
 
   function handleUploadDocs() {
-    if (!englishDone) return;
+    setRouteModalOpen(false);
+    navigate("/app/documentos");
+  }
+
+  function handleSubmitDocuments() {
+    if (!englishDone) {
+      showToast("Completa primero la Prueba de Inglés para enviar tu documentación.");
+      return;
+    }
+    if (!docStats.allUploaded) {
+      showToast("Sube los 3 documentos obligatorios antes de enviarlos a validación.");
+      return;
+    }
+    markUserDocumentsInReview(user?.email || "");
     markStageCompleted("stage-docs");
-    showToast("Documentos cargados (simulación). Siguiente etapa disponible.");
+    showToast("¡Documentación enviada a validación! Fase 3: Firma de contrato desbloqueada.");
   }
 
   function handlePhaseAction(stageId) {
     const currentIndex = phases.findIndex((p) => p.id === stageId);
     const currentPhase = phases[currentIndex];
     if (!currentPhase) return;
+
+    if (currentPhase.systemKey === "docs" || stageId === "stage-docs") {
+      setRouteModalOpen(false);
+      navigate("/app/documentos");
+      return;
+    }
 
     markStageCompleted(stageId);
 
@@ -197,8 +245,11 @@ export default function App() {
     const target = stages.find((s) => s.id === stageId);
     if (!target) return;
     const nextActive = !target.isActive;
+    const now = new Date().toISOString();
     setStages((prev) =>
-      prev.map((s) => (s.id === stageId ? { ...s, isActive: nextActive } : s))
+      prev.map((s) =>
+        s.id === stageId ? { ...s, isActive: nextActive, updatedAt: now } : s
+      )
     );
     showToast(
       nextActive
@@ -216,6 +267,7 @@ export default function App() {
       id: createStageId(copyName),
       name: copyName,
       systemKey: null,
+      updatedAt: new Date().toISOString(),
       checklist: Array.isArray(source.checklist) ? [...source.checklist] : [],
       chips: Array.isArray(source.chips) ? source.chips.map((c) => ({ ...c })) : [],
     };
@@ -226,15 +278,22 @@ export default function App() {
   function handleResetStages() {
     setStages(normalizeStageOrders(DEFAULT_STAGES));
     setCompletedStageIds([]);
+    setStageUpdatedAtMap({});
     showToast("Etapas restablecidas a la configuración predeterminada de Riwi.");
   }
 
   const tipBannerText =
     activeNav === "inicio"
       ? "Puedes volver a ver tus resultados después y seguir mejorando con nuevas evaluaciones."
-      : activeNav === "admin-etapas"
-        ? "Los cambios en creación, edición y orden de etapas se guardan automáticamente y actualizan Mi progreso en tiempo real."
-        : "Recuerda que una vez iniciada cada prueba el temporizador correrá de forma continua. ¡Prepárate antes de comenzar!";
+      : activeNav === "documentos"
+        ? "Tus documentos se almacenan de forma segura en tu navegador para previsualizarlos y enviarlos a validación del staff Riwi."
+        : activeNav === "admin-etapas"
+          ? "Los cambios en creación, edición y orden de etapas se guardan automáticamente y actualizan Mi progreso en tiempo real."
+          : "Recuerda que una vez iniciada cada prueba el temporizador correrá de forma continua. ¡Prepárate antes de comenzar!";
+
+  const documentsBadge = docsUploaded
+    ? "✓"
+    : `${docStats.completed}/${docStats.total}`;
 
   function renderWithShell(content) {
     return (
@@ -245,6 +304,7 @@ export default function App() {
         onToggleTheme={() => setDarkMode((d) => !d)}
         onLogout={handleLogout}
         user={user}
+        documentsBadge={documentsBadge}
         tipBannerText={tipBannerText}
         modalContent={
           <RouteProgressModal
@@ -360,6 +420,25 @@ export default function App() {
               onOpenRouteModal={handleOpenRouteModal}
               onCompleteEnglish={handleCompleteEnglish}
               onUploadDocs={handleUploadDocs}
+              onPhaseAction={handlePhaseAction}
+            />
+          )}
+        </RequireAuth>
+      );
+    }
+
+    if (pathname === "/app/documentos") {
+      return (
+        <RequireAuth>
+          {renderWithShell(
+            <Documentos
+              user={user}
+              darkMode={darkMode}
+              englishDone={englishDone}
+              docsSubmitted={docsUploaded}
+              onSubmitDocuments={handleSubmitDocuments}
+              onGoProgress={() => navigate("/app/progreso")}
+              onNotify={showToast}
             />
           )}
         </RequireAuth>

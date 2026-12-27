@@ -1,0 +1,96 @@
+# Documents JSON Schemas
+
+## 1. Document Metadata (`DocumentDTO`)
+
+```json
+{
+  "id": "doc-identity-m9z4a-k81f",
+  "slotId": "identity",
+  "isRequired": true,
+  "title": "Documento de identidad",
+  "fileName": "cedula_milton_ortega.pdf",
+  "mimeType": "application/pdf",
+  "extension": "pdf",
+  "sizeBytes": 482910,
+  "uploadedAt": "2026-12-27T15:35:00.000Z",
+  "submittedAt": null,
+  "status": "uploaded",
+  "notes": "",
+  "ownerEmail": "milton.ortega@riwi.io"
+}
+```
+
+### Status Enum (`status`)
+- `"uploaded"` — File stored by learner, not yet submitted for staff review.
+- `"in_review"` — Submitted by learner; awaiting Riwi staff validation (24–48 business hours).
+- `"approved"` — Validated and approved by Riwi staff.
+- `"rejected"` — Rejected by staff; learner must replace the file (include reason in `notes`).
+
+## 2. Upload Document
+
+**`POST /api/v1/learners/me/documents`** (`Content-Type: multipart/form-data`)
+
+Form fields:
+- `file` (binary, required, `1 B .. 10 MB`)
+- `slotId` (string, required: `"identity" | "diploma" | "resume" | "extra"`)
+- `customTitle` (string, optional, max 60 chars; used when `slotId === "extra"`)
+- `notes` (string, optional, max 240 chars)
+
+Response (`201 Created`): returns `DocumentDTO`.
+
+## 3. List Learner Documents
+
+**`GET /api/v1/learners/me/documents`**
+
+Response (`200 OK`):
+```json
+{
+  "documents": [
+    {
+      "id": "doc-identity-m9z4a-k81f",
+      "slotId": "identity",
+      "isRequired": true,
+      "title": "Documento de identidad",
+      "fileName": "cedula_milton_ortega.pdf",
+      "mimeType": "application/pdf",
+      "extension": "pdf",
+      "sizeBytes": 482910,
+      "uploadedAt": "2026-12-27T15:35:00.000Z",
+      "submittedAt": null,
+      "status": "uploaded",
+      "notes": "",
+      "ownerEmail": "milton.ortega@riwi.io"
+    }
+  ],
+  "summary": {
+    "requiredCompleted": 1,
+    "requiredTotal": 3,
+    "allRequiredUploaded": false,
+    "missingSlots": ["diploma", "resume"],
+    "totalBytes": 482910,
+    "submitted": false
+  }
+}
+```
+
+## 4. Submit Documents for Validation
+
+**`POST /api/v1/learners/me/documents/submit`**
+
+Response (`200 OK`):
+```json
+{
+  "ok": true,
+  "submittedAt": "2026-12-27T15:40:00.000Z",
+  "completedStageId": "stage-docs",
+  "unlockedStageId": "stage-contract",
+  "documentsUpdated": 3
+}
+```
+
+## 5. Download / Inline Preview
+
+**`GET /api/v1/learners/me/documents/:docId/content?disposition=inline|attachment`**
+- Must verify the requesting user owns `docId` (or has role `"admin"`).
+- Return `Content-Type` matching `mimeType` and `Content-Disposition: inline; filename="..."` (for PDF/image preview modal) or `attachment; filename="..."` (for downloads).
+- Only PDF (`application/pdf`) and images (`image/png`, `image/jpeg`, `image/webp`) are rendered in the inline preview modal; Word files (`doc`, `docx`) trigger direct download.

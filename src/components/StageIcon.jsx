@@ -11,6 +11,7 @@ import {
   Award,
   CheckCircle2,
 } from "lucide-react";
+import { useCustomIcons } from "../data/customIcons.js";
 
 const ICON_MAP = {
   "clipboard-list": ClipboardList,
@@ -30,6 +31,33 @@ export function getStageIconComponent(iconName) {
 }
 
 export default function StageIcon({ name, className = "w-5 h-5" }) {
+  const customIcons = useCustomIcons();
+
+  if (typeof name === "string") {
+    if (name.startsWith("data:image/")) {
+      return (
+        <img
+          src={name}
+          alt="Icono de etapa"
+          draggable={false}
+          className={`${className} object-contain select-none pointer-events-none rounded-[4px]`}
+        />
+      );
+    }
+
+    const customMatch = customIcons.find((icon) => icon.id === name);
+    if (customMatch) {
+      return (
+        <img
+          src={customMatch.dataUrl}
+          alt={customMatch.label}
+          draggable={false}
+          className={`${className} object-contain select-none pointer-events-none rounded-[4px]`}
+        />
+      );
+    }
+  }
+
   const Icon = getStageIconComponent(name);
   return <Icon className={className} />;
 }

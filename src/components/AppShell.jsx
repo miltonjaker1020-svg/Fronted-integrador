@@ -3,6 +3,7 @@ import {
   Home,
   ClipboardList,
   BarChart3,
+  FileUp,
   Trophy,
   Settings,
   HelpCircle,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { id: "inicio", label: "Inicio", icon: Home },
   { id: "evaluaciones", label: "Mis evaluaciones", icon: ClipboardList },
   { id: "progreso", label: "Mi progreso", icon: BarChart3 },
+  { id: "documentos", label: "Documentos", icon: FileUp },
   { id: "logros", label: "Logros", icon: Trophy },
   { id: "configuracion", label: "Configuración", icon: Settings },
   { id: "ayuda", label: "Ayuda", icon: HelpCircle },
@@ -39,6 +41,7 @@ export default function AppShell({
   onToggleTheme,
   onLogout,
   user = null,
+  documentsBadge = null,
   tipBannerText,
   modalContent,
   children,
@@ -121,12 +124,13 @@ export default function AppShell({
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeNav === item.id;
+            const showDocsBadge = item.id === "documentos" && documentsBadge;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectNav(item.id)}
-                className={`flex items-center gap-3.5 w-full rounded-[15px] px-4 py-3 text-[13.5px] font-medium transition-all cursor-pointer ${
+                className={`flex items-center justify-between gap-2 w-full rounded-[15px] px-4 py-3 text-[13.5px] font-medium transition-all cursor-pointer ${
                   isActive
                     ? "riwi-nav-active text-white font-semibold"
                     : darkMode
@@ -134,8 +138,23 @@ export default function AppShell({
                       : "border border-transparent text-[#35206b]/80 hover:bg-violet-500/10 hover:text-[#1d0f47]"
                 }`}
               >
-                <Icon className="w-[18px] h-[18px] shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-3.5 min-w-0">
+                  <Icon className="w-[18px] h-[18px] shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {showDocsBadge && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : darkMode
+                          ? "bg-[#7C4DFF]/25 text-violet-200 border border-violet-400/35"
+                          : "bg-violet-200 text-violet-900"
+                    }`}
+                  >
+                    {documentsBadge}
+                  </span>
+                )}
               </button>
             );
           })}

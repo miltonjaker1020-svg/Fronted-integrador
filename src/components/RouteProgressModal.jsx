@@ -1,28 +1,8 @@
 import React, { useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  X,
-  Clock,
-  LockOpen,
-  FileText,
-  ShieldCheck,
-  PenTool,
-  UserCheck,
-  Check,
-  Lock,
-  ArrowRight,
-} from "lucide-react";
-import { FoxAvatar } from "./MascotFox.jsx";
+import { X } from "lucide-react";
 import StageIcon from "./StageIcon.jsx";
-
-const CHIP_ICONS = {
-  clock: Clock,
-  "lock-open": LockOpen,
-  "file-text": FileText,
-  "shield-check": ShieldCheck,
-  "pen-tool": PenTool,
-  "user-check": UserCheck,
-};
+import StageDetailPanel from "./StageDetailPanel.jsx";
 
 function getDiagonalNodeCoords(count) {
   if (count <= 0) return [];
@@ -230,106 +210,14 @@ export default function RouteProgressModal({
                 </div>
               </div>
 
-              {/* Right: Phase Detail Glass Card */}
+              {/* Right: Phase Detail Glass Card (CJY-24) */}
               <div className="md:col-span-7">
-                <motion.div
-                  key={activePhase.id + "-" + activePhase.status}
-                  initial={{ opacity: 0, x: 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="rounded-[20px] border border-violet-400/28 bg-[#1F124E]/80 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                >
-                  {/* Status badge pill */}
-                  <span
-                    className={`inline-flex items-center rounded-full px-3.5 py-1 text-[11.5px] font-semibold border ${
-                      activePhase.status === "completed"
-                        ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-200"
-                        : activePhase.status === "active"
-                          ? "bg-[#382775]/90 border-violet-400/35 text-violet-100"
-                          : "bg-[#302068]/90 border-violet-400/25 text-violet-200/85"
-                    }`}
-                  >
-                    {activePhase.badge}
-                  </span>
-
-                  <h3 className="mt-3.5 text-[20px] sm:text-[22px] font-bold text-white tracking-tight">
-                    {activePhase.title}
-                  </h3>
-
-                  <div className="mt-4 text-[11px] font-bold tracking-wider uppercase text-[#A78BFA]">
-                    ¿EN QUÉ CONSISTE?
-                  </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-violet-100/90">
-                    {activePhase.description}
-                  </p>
-
-                  {/* Chips */}
-                  {activePhase.chips.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2.5">
-                      {activePhase.chips.map((chip) => {
-                        const ChipIcon = CHIP_ICONS[chip.icon] || Clock;
-                        return (
-                          <span
-                            key={chip.label}
-                            className="inline-flex items-center gap-2 rounded-lg border border-violet-400/28 bg-[#2A1C63]/80 px-3 py-1.5 text-[12px] text-violet-100"
-                          >
-                            <ChipIcon className="w-3.5 h-3.5 text-violet-300" />
-                            {chip.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Checklist */}
-                  {activePhase.checklist.length > 0 && (
-                    <>
-                      <div className="mt-4 text-[11px] font-bold tracking-wider uppercase text-[#A78BFA]">
-                        {activePhase.prepTitle}
-                      </div>
-                      <ul className="mt-2 space-y-2 text-[12.5px] text-violet-100/90">
-                        {activePhase.checklist.map((item) => (
-                          <li key={item} className="flex items-center gap-2.5">
-                            <Check className="w-3.5 h-3.5 text-[#9B7CFF] stroke-[2.6] shrink-0" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-
-                  {/* Fox Tip box */}
-                  {activePhase.tip && (
-                    <div className="mt-4 rounded-xl border border-violet-400/25 bg-[#291B61]/70 px-3.5 py-2.5 flex items-center gap-3">
-                      <FoxAvatar size={36} />
-                      <p className="text-[12px] text-violet-100/90 leading-snug">
-                        <strong className="text-white">Tip:</strong> {activePhase.tip}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* CTA */}
-                  <div
-                    className={`mt-5 flex ${
-                      activePhase.ctaDisabled ? "justify-center" : "justify-end"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      disabled={activePhase.ctaDisabled}
-                      onClick={() => onPhaseAction(activePhase.ctaAction)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-all ${
-                        activePhase.ctaDisabled
-                          ? "w-full py-2.5 px-5 border border-violet-400/28 bg-[#281A5E]/70 text-violet-200/75 cursor-not-allowed"
-                          : "px-6 py-2.5 text-white riwi-glow-btn cursor-pointer active:scale-[0.98]"
-                      }`}
-                    >
-                      {activePhase.ctaDisabled && <Lock className="w-3.5 h-3.5" />}
-                      <span>{activePhase.ctaLabel}</span>
-                      {!activePhase.ctaDisabled && <ArrowRight className="w-4 h-4 stroke-[2.4]" />}
-                    </button>
-                  </div>
-                </motion.div>
+                <StageDetailPanel
+                  phase={activePhase}
+                  variant="modal"
+                  onPhaseAction={onPhaseAction}
+                  onSelectPhase={onSelectPhase}
+                />
               </div>
             </div>
           </motion.div>

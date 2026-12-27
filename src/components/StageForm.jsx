@@ -9,11 +9,20 @@ import {
   Sparkles,
   ListChecks,
   Sliders,
+  Upload,
+  Trash2,
+  ImagePlus,
 } from "lucide-react";
 import {
   STAGE_ICON_OPTIONS,
   STAGE_CATEGORY_OPTIONS,
 } from "../data/onboardingData.js";
+import {
+  useCustomIcons,
+  addCustomIcon,
+  removeCustomIcon,
+  processUploadedIconFile,
+} from "../data/customIcons.js";
 import StageIcon from "./StageIcon.jsx";
 
 function buildInitialValues(initialStage, totalStages) {
@@ -28,6 +37,8 @@ function buildInitialValues(initialStage, totalStages) {
         initialStage.estimatedMinutes !== undefined && initialStage.estimatedMinutes !== null
           ? String(initialStage.estimatedMinutes)
           : "",
+      estimatedResponseTime: initialStage.estimatedResponseTime || "24 a 48 horas hábiles",
+      nextStep: initialStage.nextStep || "",
       order: initialStage.order || 1,
       isRequired: initialStage.isRequired !== false,
       isActive: initialStage.isActive !== false,
@@ -45,6 +56,8 @@ function buildInitialValues(initialStage, totalStages) {
     icon: "book-open",
     category: "induccion",
     estimatedMinutes: "30",
+    estimatedResponseTime: "24 a 48 horas hábiles",
+    nextStep: "",
     order: totalStages + 1,
     isRequired: true,
     isActive: true,
@@ -70,7 +83,14 @@ export default function StageForm({
   const [newChecklistItem, setNewChecklistItem] = useState("");
   const [errors, setErrors] = useState({});
   const [showAdvanced, setShowAdvanced] = useState(true);
+  const [iconUploadError, setIconUploadError] = useState("");
+  const [iconUploadNotice, setIconUploadNotice] = useState("");
+  const [customIconLabel, setCustomIconLabel] = useState("");
+  const [isUploadingIcon, setIsUploadingIcon] = useState(false);
+  const [isDraggingIconFile, setIsDraggingIconFile] = useState(false);
   const nameInputRef = useRef(null);
+  const iconFileInputRef = useRef(null);
+  const customIcons = useCustomIcons();
 
   useEffect(() => {
     setForm(buildInitialValues(initialStage, totalStages));
@@ -119,6 +139,43 @@ export default function StageForm({
       ...prev,
       checklist: prev.checklist.filter((_, idx) => idx !== index),
     }));
+  }
+
+  async function handleIconFileSelected(file) {
+    if (!file) return;
+    setIconUploadError("");
+    setIconUploadNotice("");
+    setIsUploadingIcon(true);
+    try {
+      const processed = await processUploadedIconFile(file);
+      const savedIcon = addCustomIcon({
+        label: customIconLabel.trim() || processed.label,
+        dataUrl: processed.dataUrl,
+      });
+      handleChange("icon", savedIcon.id);
+      setCustomIconLabel("");
+      setIconUploadNotice(`Icono "${savedIcon.label}" guardado permanentemente.`);
+      setTimeout(() => {
+        setIconUploadNotice((cur) =>
+          cur === `Icono "${savedIcon.label}" guardado permanentemente.` ? "" : cur
+        );
+      }, 3600);
+    } catch (err) {
+      setIconUploadError(err?.message || "No se pudo subir el icono.");
+    } finally {
+      setIsUploadingIcon(false);
+      if (iconFileInputRef.current) {
+        iconFileInputRef.current.value = "";
+      }
+    }
+  }
+
+  function handleDeleteCustomIcon(iconId, e) {
+    e.stopPropagation();
+    removeCustomIcon(iconId);
+    if (form.icon === iconId) {
+      handleChange("icon", "clipboard-list");
+    }
   }
 
   function validate() {
@@ -197,6 +254,9 @@ export default function StageForm({
       icon: form.icon,
       category: form.category,
       estimatedMinutes: mins,
+      estimatedResponseTime: form.estimatedResponseTime.trim() || "24 a 48 horas hábiles",
+      nextStep: form.nextStep.trim(),
+      updatedAt: new Date().toISOString(),
       isRequired: form.isRequired,
       isActive: form.isActive,
       prepTitle: form.prepTitle.trim() || "PREPÁRATE ASÍ",
@@ -433,9 +493,15 @@ export default function StageForm({
           </div>
         </div>
 
-        {/* Icon Picker */}
+        {/* Icon Picker + Permanent Custom Icon Uploader */}
         <div>
-          <span className={labelClass}>Icono en la ruta</span>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <span className={`${labelClass} !mb-0`}>Icono en la ruta</span>
+            <span className="text-[10.5px] text-violet-300/75">
+              {STAGE_ICON_OPTIONS.length + customIcons.length} disponibles
+            </span>
+          </div>
+
           <div className="grid grid-cols-5 gap-2">
             {STAGE_ICON_OPTIONS.map((opt) => {
               const selected = form.icon === opt.id;
@@ -460,6 +526,131 @@ export default function StageForm({
                 </button>
               );
             })}
+          </div>
+
+          {/* Saved Custom Icons Library */}
+          {customIcons.length > 0 && (
+            <div className="mt-3">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                  Mis iconos guardados ({customIcons.length})
+                </span>
+                <span className="text-[10px] opacity-65">Guardados permanentemente</span>
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {customIcons.map((icon) => {
+                  const selected = form.icon === icon.id;
+                  return (
+                    <div key={icon.id} className="relative group/custom-icon">
+                      <button
+                        type="button"
+                        onClick={() => handleChange("icon", icon.id)}
+                        title={icon.label}
+                        aria-label={`Icono personalizado ${icon.label}`}
+                        aria-pressed={selected}
+                        className={`w-full flex flex-col items-center justify-center gap-1 rounded-xl border py-2 px-1 text-[10px] font-medium cursor-pointer transition-all ${
+                          selected
+                            ? "bg-[#7C4DFF]/30 border-violet-300 text-white shadow-[0_0_16px_rgba(124,77,255,0.45)]"
+                            : darkMode
+                              ? "bg-[#150A3A]/75 border-violet-400/25 text-violet-200/80 hover:border-violet-300/60 hover:text-white"
+                              : "bg-violet-50/80 border-violet-200 text-violet-800 hover:border-violet-400"
+                        }`}
+                      >
+                        <StageIcon name={icon.id} className="w-4 h-4" />
+                        <span className="truncate max-w-full">{icon.label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteCustomIcon(icon.id, e)}
+                        title={`Eliminar icono "${icon.label}"`}
+                        aria-label={`Eliminar icono guardado ${icon.label}`}
+                        className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-rose-600 text-white border border-rose-300/60 flex items-center justify-center opacity-0 group-hover/custom-icon:opacity-100 focus:opacity-100 transition-opacity cursor-pointer shadow"
+                      >
+                        <Trash2 className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Upload New Custom Icon Box */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingIconFile(true);
+            }}
+            onDragLeave={() => setIsDraggingIconFile(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingIconFile(false);
+              const file = e.dataTransfer?.files?.[0];
+              if (file) handleIconFileSelected(file);
+            }}
+            className={`mt-3 rounded-xl border border-dashed p-3 transition-colors ${
+              isDraggingIconFile
+                ? "border-violet-300 bg-[#7C4DFF]/20"
+                : darkMode
+                  ? "border-violet-400/35 bg-[#120833]/65 hover:border-violet-300/60"
+                  : "border-violet-300 bg-violet-50/60 hover:border-violet-500"
+            }`}
+          >
+            <input
+              ref={iconFileInputRef}
+              type="file"
+              accept="image/*,.svg"
+              className="hidden"
+              onChange={(e) => handleIconFileSelected(e.target.files?.[0])}
+            />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                maxLength={24}
+                value={customIconLabel}
+                onChange={(e) => setCustomIconLabel(e.target.value)}
+                placeholder="Nombre del icono (opcional)"
+                aria-label="Nombre para el nuevo icono"
+                className={`flex-1 rounded-lg border px-2.5 py-1.5 text-[11.5px] focus:outline-none ${
+                  darkMode
+                    ? "border-violet-400/25 bg-[#190D46]/85 text-white placeholder-violet-300/45 focus:border-violet-300"
+                    : "border-violet-200 bg-white text-[#1c103d] placeholder-violet-400 focus:border-violet-500"
+                }`}
+              />
+              <button
+                type="button"
+                disabled={isUploadingIcon}
+                onClick={() => iconFileInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-violet-300/45 bg-[#7C4DFF]/30 hover:bg-[#7C4DFF]/45 px-3 py-1.5 text-[11.5px] font-semibold text-white cursor-pointer transition-colors disabled:opacity-50 shrink-0"
+              >
+                {isUploadingIcon ? (
+                  <>
+                    <ImagePlus className="w-3.5 h-3.5 animate-pulse" />
+                    <span>Guardando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Subir icono</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[10.5px] opacity-70">
+              Sube o arrastra cualquier SVG, PNG, JPG, WEBP o ICO. Quedará guardado permanentemente para reusarlo.
+            </p>
+            {iconUploadError && (
+              <p role="alert" className="mt-1.5 flex items-center gap-1 text-[11px] text-rose-300">
+                <AlertCircle className="w-3 h-3 shrink-0" />
+                {iconUploadError}
+              </p>
+            )}
+            {iconUploadNotice && (
+              <p role="status" className="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-300">
+                <Check className="w-3 h-3 shrink-0" />
+                {iconUploadNotice}
+              </p>
+            )}
           </div>
         </div>
 
@@ -607,19 +798,19 @@ export default function StageForm({
                 )}
               </div>
 
-              {/* CTA & Prep Title */}
+              {/* Response Time & Next Step (CJY-24) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="stage-prep-title" className={labelClass}>
-                    Encabezado del checklist
+                  <label htmlFor="stage-response-time" className={labelClass}>
+                    Tiempo estimado de respuesta
                   </label>
                   <input
-                    id="stage-prep-title"
+                    id="stage-response-time"
                     type="text"
-                    maxLength={40}
-                    value={form.prepTitle}
-                    onChange={(e) => handleChange("prepTitle", e.target.value)}
-                    placeholder="PREPÁRATE ASÍ"
+                    maxLength={60}
+                    value={form.estimatedResponseTime}
+                    onChange={(e) => handleChange("estimatedResponseTime", e.target.value)}
+                    placeholder="Ej. 24 a 48 horas hábiles"
                     className={inputBase}
                   />
                 </div>
@@ -639,20 +830,51 @@ export default function StageForm({
                 </div>
               </div>
 
-              {/* Fox Tip */}
               <div>
-                <label htmlFor="stage-tip" className={labelClass}>
-                  Tip de Riwi Fox (opcional)
+                <label htmlFor="stage-next-step" className={labelClass}>
+                  Próximo paso destacado
                 </label>
-                <input
-                  id="stage-tip"
-                  type="text"
-                  maxLength={180}
-                  value={form.tip}
-                  onChange={(e) => handleChange("tip", e.target.value)}
-                  placeholder="Consejo práctico que verá el aspirante en el modal de la ruta"
-                  className={inputBase}
+                <textarea
+                  id="stage-next-step"
+                  rows={2}
+                  maxLength={220}
+                  value={form.nextStep}
+                  onChange={(e) => handleChange("nextStep", e.target.value)}
+                  placeholder="Describe el próximo paso clave que se mostrará en la tarjeta destacada del aspirante..."
+                  className={`${inputBase} resize-none leading-relaxed`}
                 />
+              </div>
+
+              {/* Prep Title & Fox Tip */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stage-prep-title" className={labelClass}>
+                    Encabezado del checklist
+                  </label>
+                  <input
+                    id="stage-prep-title"
+                    type="text"
+                    maxLength={40}
+                    value={form.prepTitle}
+                    onChange={(e) => handleChange("prepTitle", e.target.value)}
+                    placeholder="PREPÁRATE ASÍ"
+                    className={inputBase}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stage-tip" className={labelClass}>
+                    Tip de Riwi Fox (opcional)
+                  </label>
+                  <input
+                    id="stage-tip"
+                    type="text"
+                    maxLength={180}
+                    value={form.tip}
+                    onChange={(e) => handleChange("tip", e.target.value)}
+                    placeholder="Consejo práctico en el modal"
+                    className={inputBase}
+                  />
+                </div>
               </div>
             </div>
           )}

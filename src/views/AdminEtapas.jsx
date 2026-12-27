@@ -391,6 +391,85 @@ function DraggableStageItem(props) {
   );
 }
 
+function DraggablePreviewPill({
+  stage,
+  index,
+  isLast,
+  isEditing,
+  darkMode,
+  onSelectEdit,
+}) {
+  const draggedRef = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  return (
+    <Reorder.Item
+      value={stage.id}
+      onDragStart={() => {
+        draggedRef.current = true;
+        setIsDragging(true);
+      }}
+      onDragEnd={() => {
+        setIsDragging(false);
+        setTimeout(() => {
+          draggedRef.current = false;
+        }, 140);
+      }}
+      whileDrag={{
+        scale: 1.06,
+        zIndex: 30,
+      }}
+      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      className="list-none flex items-center gap-2 shrink-0 select-none"
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          if (draggedRef.current) return;
+          onSelectEdit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onSelectEdit();
+          }
+        }}
+        title="Arrastra para mover de posición o haz clic para editar"
+        aria-label={`Fase ${index + 1}: ${stage.name}. Arrastra para cambiar el orden`}
+        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shrink-0 cursor-grab active:cursor-grabbing transition-colors ${
+          isDragging
+            ? "border-violet-200 bg-gradient-to-r from-[#7C4DFF] to-[#6333EA] text-white shadow-[0_12px_28px_rgba(124,77,255,0.65)] ring-2 ring-violet-300/60"
+            : isEditing
+              ? "border-violet-200 bg-[#7C4DFF] text-white shadow-[0_0_14px_rgba(124,77,255,0.65)]"
+              : darkMode
+                ? "border-violet-400/35 bg-[#251560]/90 text-violet-100 hover:border-violet-300 hover:bg-[#2F1B78]"
+                : "border-violet-300 bg-violet-50 text-violet-900 hover:bg-violet-100"
+        }`}
+      >
+        <GripVertical
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isDragging || isEditing ? "text-white/85" : "text-violet-300/70"
+          }`}
+        />
+        <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[10.5px] font-bold">
+          {index + 1}
+        </span>
+        <StageIcon name={stage.icon} className="w-3.5 h-3.5 shrink-0" />
+        <span className="max-w-[160px] truncate">{stage.name}</span>
+      </div>
+
+      {!isLast && (
+        <ArrowRight
+          className={`w-3.5 h-3.5 text-violet-400/70 shrink-0 pointer-events-none transition-opacity ${
+            isDragging ? "opacity-0" : "opacity-100"
+          }`}
+        />
+      )}
+    </Reorder.Item>
+  );
+}
+
 export default function AdminEtapas({
   stages,
   darkMode = true,
@@ -419,6 +498,11 @@ export default function AdminEtapas({
   const activeStages = useMemo(
     () => stages.filter((s) => s.isActive !== false),
     [stages]
+  );
+
+  const activeStageIds = useMemo(
+    () => activeStages.map((s) => s.id),
+    [activeStages]
   );
 
   const stats = useMemo(() => {
@@ -478,6 +562,15 @@ export default function AdminEtapas({
       setEditingStageId(null);
     }
     setConfirmDeleteId(null);
+  }
+
+  function handleReorderActivePreview(nextActiveIds) {
+    const stageById = new Map(stages.map((s) => [s.id, s]));
+    let activeCursor = 0;
+    const merged = stages.map((stage) =>
+      stage.isActive === false ? stage : stageById.get(nextActiveIds[activeCursor++]) || stage
+    );
+    onReorderStagesList(merged);
   }
 
   return (
@@ -624,13 +717,14 @@ export default function AdminEtapas({
             : "border-violet-300 bg-white/75"
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#A78BFA]">
             Vista previa del orden activo en la ruta ({activeStages.length}{" "}
             {activeStages.length === 1 ? "fase" : "fases"})
           </span>
-          <span className="text-[11px] opacity-70">
-            Reordena con arrastrar, flechas o selector #
+          <span className="inline-flex items-center gap-1.5 text-[11px] opacity-80">
+            <GripVertical className="w-3.5 h-3.5 text-[#A78BFA]" />
+            <span>Agarra y arrastra cualquier cajita para cambiar el orden</span>
           </span>
         </div>
 
@@ -639,32 +733,24 @@ export default function AdminEtapas({
             No hay etapas activas. Activa al menos una etapa para mostrarla en la ruta de onboarding.
           </div>
         ) : (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <Reorder.Group
+            axis="x"
+            values={activeStageIds}
+            onReorder={handleReorderActivePreview}
+            className="flex items-center gap-2 overflow-x-auto py-2 px-1 m-0"
+          >
             {activeStages.map((stage, idx) => (
-              <React.Fragment key={stage.id}>
-                <button
-                  type="button"
-                  onClick={() => handleStartEdit(stage.id)}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shrink-0 cursor-pointer transition-all ${
-                    editingStageId === stage.id
-                      ? "border-violet-200 bg-[#7C4DFF] text-white shadow-[0_0_14px_rgba(124,77,255,0.65)]"
-                      : darkMode
-                        ? "border-violet-400/30 bg-[#251560]/85 text-violet-100 hover:border-violet-300"
-                        : "border-violet-300 bg-violet-50 text-violet-900 hover:bg-violet-100"
-                  }`}
-                >
-                  <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[10.5px] font-bold">
-                    {idx + 1}
-                  </span>
-                  <StageIcon name={stage.icon} className="w-3.5 h-3.5" />
-                  <span className="max-w-[160px] truncate">{stage.name}</span>
-                </button>
-                {idx < activeStages.length - 1 && (
-                  <ArrowRight className="w-3.5 h-3.5 text-violet-400/70 shrink-0" />
-                )}
-              </React.Fragment>
+              <DraggablePreviewPill
+                key={stage.id}
+                stage={stage}
+                index={idx}
+                isLast={idx === activeStages.length - 1}
+                isEditing={editingStageId === stage.id}
+                darkMode={darkMode}
+                onSelectEdit={() => handleStartEdit(stage.id)}
+              />
             ))}
-          </div>
+          </Reorder.Group>
         )}
       </div>
 

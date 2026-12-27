@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   Lock,
   Check,
@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import MascotFox from "../components/MascotFox.jsx";
 import StageIcon from "../components/StageIcon.jsx";
+import StageDetailPanel from "../components/StageDetailPanel.jsx";
 
 export default function MiProgreso({
   phases,
@@ -18,10 +19,29 @@ export default function MiProgreso({
   onOpenRouteModal,
   onCompleteEnglish,
   onUploadDocs,
+  onPhaseAction,
 }) {
   const completedCount = phases.filter((p) => p.status === "completed").length;
   const activePhase = phases.find((p) => p.status === "active") || phases[0];
   const nextLockedPhase = phases.find((p) => p.status === "locked");
+
+  const [selectedPhaseId, setSelectedPhaseId] = useState(
+    () => activePhase?.id || phases[0]?.id || null
+  );
+
+  useEffect(() => {
+    if (!phases.length) {
+      setSelectedPhaseId(null);
+      return;
+    }
+    const stillExists = phases.some((p) => p.id === selectedPhaseId);
+    if (!stillExists) {
+      setSelectedPhaseId(activePhase?.id || phases[0].id);
+    }
+  }, [phases, activePhase?.id, selectedPhaseId]);
+
+  const selectedPhase =
+    phases.find((p) => p.id === selectedPhaseId) || activePhase || phases[0];
 
   const progressRatio =
     phases.length <= 1
@@ -58,18 +78,8 @@ export default function MiProgreso({
             </div>
           ) : (
             <div
-              role="button"
-              tabIndex={0}
-              aria-label="Abrir línea de progreso Tu ruta de ingreso en Riwi"
-              onClick={() => onOpenRouteModal(activePhase?.id || phases[0]?.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onOpenRouteModal(activePhase?.id || phases[0]?.id);
-                }
-              }}
-              className="group relative rounded-2xl py-2 px-1 transition-all hover:bg-violet-500/[0.06] cursor-pointer overflow-x-auto"
-              title="Haz click para explorar Tu ruta de ingreso en Riwi"
+              className="group relative rounded-2xl py-2 px-1 transition-all overflow-x-auto"
+              title="Haz clic en una etapa para ver su panel de detalle"
             >
               {/* Horizontal track centered vertically through nodes */}
               <div
@@ -89,18 +99,20 @@ export default function MiProgreso({
                   const isDone = phase.status === "completed";
                   const isActive = phase.status === "active";
                   const isLocked = phase.status === "locked";
+                  const isSelected = selectedPhase?.id === phase.id;
 
                   return (
                     <button
                       key={phase.id}
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenRouteModal(phase.id);
-                      }}
-                      className="relative z-10 flex-1 min-w-0 flex flex-col items-center text-center bg-transparent border-0 cursor-pointer group/node px-1"
+                      onClick={() => setSelectedPhaseId(phase.id)}
+                      onDoubleClick={() => onOpenRouteModal(phase.id)}
+                      aria-pressed={isSelected}
+                      className={`relative z-10 flex-1 min-w-0 flex flex-col items-center text-center bg-transparent border-0 cursor-pointer group/node px-1.5 py-1 rounded-2xl transition-colors ${
+                        isSelected ? "bg-violet-500/[0.12]" : "hover:bg-violet-500/[0.06]"
+                      }`}
                     >
-                      {/* Node with luminous double halo when active */}
+                      {/* Node with luminous double halo when active or selected */}
                       <div
                         className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all duration-200 group-hover/node:scale-105 ${
                           isActive
@@ -108,7 +120,7 @@ export default function MiProgreso({
                             : isDone
                               ? "bg-emerald-500/25 text-emerald-300 border-2 border-emerald-400/65 shadow-[0_0_20px_rgba(16,185,129,0.45)]"
                               : "bg-[#221454]/85 text-violet-300/70 border border-violet-400/35 group-hover/node:border-violet-300/70"
-                        }`}
+                        } ${isSelected ? "ring-2 ring-violet-200/90 ring-offset-2 ring-offset-[#120833]" : ""}`}
                       >
                         <StageIcon name={phase.icon} className="w-6 h-6 sm:w-7 sm:h-7" />
 
@@ -154,6 +166,19 @@ export default function MiProgreso({
             </div>
           )}
         </div>
+
+        {/* CJY-24: Stage Detail Panel */}
+        {selectedPhase && (
+          <div className="mt-5">
+            <StageDetailPanel
+              phase={selectedPhase}
+              variant="inline"
+              onPhaseAction={onPhaseAction}
+              onSelectPhase={setSelectedPhaseId}
+              onOpenRouteModal={onOpenRouteModal}
+            />
+          </div>
+        )}
 
         {/* Cards: Prueba de Lógica + Prueba de Inglés */}
         <div className="mt-7 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -238,10 +263,10 @@ export default function MiProgreso({
               >
                 <span>
                   {docsUploaded
-                    ? "Documentos cargados ✓"
+                    ? "Ver mis documentos ✓"
                     : "Ir a Fase 2: Cargar documentos"}
                 </span>
-                {!docsUploaded && <ArrowRight className="w-4 h-4" />}
+                <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button

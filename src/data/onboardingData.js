@@ -1,4 +1,5 @@
 export const STAGE_STORAGE_KEY = "riwi_onboarding_stages_v1";
+export const PROGRESS_STORAGE_KEY = "riwi_onboarding_progress_v1";
 
 export const STAGE_ICON_OPTIONS = [
   { id: "clipboard-list", label: "Evaluación" },
@@ -33,6 +34,10 @@ export const DEFAULT_STAGES = [
     icon: "clipboard-list",
     category: "evaluacion",
     estimatedMinutes: 180,
+    estimatedResponseTime: "Inmediato al finalizar",
+    updatedAt: "2026-12-27T12:00:00.000Z",
+    nextStep:
+      "Inicia y completa la Prueba de Inglés (90 min) para habilitar automáticamente la fase de Carga de documentos.",
     isRequired: true,
     isActive: true,
     chips: [
@@ -59,6 +64,10 @@ export const DEFAULT_STAGES = [
     icon: "file-up",
     category: "documentacion",
     estimatedMinutes: 15,
+    estimatedResponseTime: "24 a 48 horas hábiles",
+    updatedAt: "2026-12-27T12:00:00.000Z",
+    nextStep:
+      "Sube tu documento de identidad, certificado de estudios y hoja de vida en PDF para iniciar la validación del staff Riwi.",
     isRequired: true,
     isActive: true,
     chips: [
@@ -72,7 +81,7 @@ export const DEFAULT_STAGES = [
       "Hoja de vida actualizada",
     ],
     tip: "Si ya tienes tu cédula y diploma en PDF en tu PC, esta fase te tomará menos de 3 minutos.",
-    ctaLabel: "Cargar documentos (simular)",
+    ctaLabel: "Ir a cargar documentos",
     systemKey: "docs",
   },
   {
@@ -85,6 +94,10 @@ export const DEFAULT_STAGES = [
     icon: "pen-tool",
     category: "legal",
     estimatedMinutes: 20,
+    estimatedResponseTime: "Hasta 24 horas hábiles",
+    updatedAt: "2026-12-27T12:00:00.000Z",
+    nextStep:
+      "Revisa los términos del bootcamp y completa tu firma electrónica para recibir tu bienvenida oficial y cronograma de inicio.",
     isRequired: true,
     isActive: true,
     chips: [
@@ -157,6 +170,36 @@ export function createStageId(name = "etapa") {
   return `stage-${slug || "custom"}-${Date.now().toString(36)}`;
 }
 
+function hydrateStageDefaults(stage) {
+  const fallback =
+    DEFAULT_STAGES.find(
+      (def) =>
+        def.id === stage.id ||
+        (stage.systemKey && def.systemKey === stage.systemKey)
+    ) || null;
+
+  return {
+    ...stage,
+    ctaLabel:
+      stage.systemKey === "docs" && stage.ctaLabel === "Cargar documentos (simular)"
+        ? "Ir a cargar documentos"
+        : stage.ctaLabel,
+    estimatedResponseTime:
+      stage.estimatedResponseTime ||
+      fallback?.estimatedResponseTime ||
+      "24 a 48 horas hábiles",
+    updatedAt:
+      stage.updatedAt ||
+      fallback?.updatedAt ||
+      "2026-12-27T12:00:00.000Z",
+    nextStep:
+      stage.nextStep ||
+      fallback?.nextStep ||
+      stage.tip ||
+      "Completa esta etapa para desbloquear automáticamente la siguiente fase de tu ruta.",
+  };
+}
+
 export function loadStages() {
   try {
     const raw = window.localStorage.getItem(STAGE_STORAGE_KEY);
@@ -165,7 +208,7 @@ export function loadStages() {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return normalizeStageOrders(DEFAULT_STAGES);
     }
-    return normalizeStageOrders(parsed);
+    return normalizeStageOrders(parsed.map(hydrateStageDefaults));
   } catch {
     return normalizeStageOrders(DEFAULT_STAGES);
   }
@@ -179,6 +222,33 @@ export function saveStages(stages) {
   }
 }
 
+export function loadProgressState() {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return { completedStageIds: [], stageUpdatedAtMap: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      completedStageIds: Array.isArray(parsed?.completedStageIds)
+        ? parsed.completedStageIds
+        : [],
+      stageUpdatedAtMap:
+        parsed?.stageUpdatedAtMap && typeof parsed.stageUpdatedAtMap === "object"
+          ? parsed.stageUpdatedAtMap
+          : {},
+    };
+  } catch {
+    return { completedStageIds: [], stageUpdatedAtMap: {} };
+  }
+}
+
+export function saveProgressState(state) {
+  try {
+    window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
 export function formatMinutesLabel(minutes) {
   const mins = Number(minutes);
   if (!mins || mins <= 0) return "Sin duración fija";
@@ -186,6 +256,23 @@ export function formatMinutesLabel(minutes) {
   const hours = Math.floor(mins / 60);
   const rem = mins % 60;
   return rem === 0 ? `${hours} h (${mins} min)` : `${hours} h ${rem} min`;
+}
+
+export function formatUpdateDate(isoString) {
+  if (!isoString) return "Sin fecha registrada";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "Sin fecha registrada";
+  try {
+    return new Intl.DateTimeFormat("es-CO", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return date.toLocaleDateString();
+  }
 }
 
 export function getCategoryLabel(categoryId) {
@@ -208,10 +295,14 @@ function buildStageChips(stage) {
   return chips;
 }
 
-export function buildPhasesFromStages(stages, completedStageIds = []) {
+export function buildPhasesFromStages(
+  stages,
+  completedStageIds = [],
+  stageUpdatedAtMap = {}
+) {
   const completedSet = new Set(completedStageIds);
   const activeStages = normalizeStageOrders(
-    stages.filter((stage) => stage.isActive !== false)
+    stages.filter((stage) => stage.isActive !== false).map(hydrateStageDefaults)
   );
 
   let foundActive = false;
@@ -229,6 +320,7 @@ export function buildPhasesFromStages(stages, completedStageIds = []) {
     }
 
     const prevStage = index > 0 ? activeStages[index - 1] : null;
+    const nextStage = index < activeStages.length - 1 ? activeStages[index + 1] : null;
 
     let badge;
     let stepperBadge;
@@ -267,7 +359,7 @@ export function buildPhasesFromStages(stages, completedStageIds = []) {
       ctaLabel = isCompleted
         ? "Documentos cargados ✓"
         : status === "active"
-          ? stage.ctaLabel || "Cargar documentos (simular)"
+          ? stage.ctaLabel || "Ir a cargar documentos"
           : prevStage
             ? `Se habilitará al completar ${prevStage.name}`
             : "Se habilitará al completar la etapa anterior";
@@ -311,6 +403,33 @@ export function buildPhasesFromStages(stages, completedStageIds = []) {
             : "Etapa bloqueada";
     }
 
+    const resolvedUpdatedAt =
+      stageUpdatedAtMap[stage.id] || stage.updatedAt || "2026-12-27T12:00:00.000Z";
+
+    let nextStepTitle;
+    let nextStepDescription;
+    if (status === "completed") {
+      nextStepTitle = nextStage
+        ? `Avanza a Fase ${stepNumber + 1}: ${nextStage.name}`
+        : "¡Proceso de ingreso completado!";
+      nextStepDescription = nextStage
+        ? `Ya superaste esta etapa. Continúa ahora con "${nextStage.name}" para seguir avanzando en tu ingreso.`
+        : "Has finalizado todas las etapas activas de tu ruta de onboarding en Riwi. Mantente atento a tu correo.";
+    } else if (status === "active") {
+      nextStepTitle = `Acción recomendada ahora`;
+      nextStepDescription =
+        stage.nextStep ||
+        stage.tip ||
+        "Completa esta fase para habilitar automáticamente la siguiente etapa de tu proceso.";
+    } else {
+      nextStepTitle = prevStage
+        ? `Primero completa: ${prevStage.name}`
+        : "Etapa pendiente por habilitar";
+      nextStepDescription = prevStage
+        ? `Esta fase se desbloqueará automáticamente en cuanto finalices "${prevStage.name}". Mientras tanto puedes revisar los requisitos de preparación.`
+        : stage.nextStep || "Esta etapa se habilitará conforme avances en la ruta.";
+    }
+
     return {
       id: stage.id,
       order: stepNumber,
@@ -318,6 +437,15 @@ export function buildPhasesFromStages(stages, completedStageIds = []) {
       icon: stage.icon || "clipboard-list",
       category: stage.category || "evaluacion",
       estimatedMinutes: stage.estimatedMinutes || 0,
+      estimatedResponseTime: stage.estimatedResponseTime || "24 a 48 horas hábiles",
+      updatedAt: resolvedUpdatedAt,
+      nextStep: stage.nextStep || "",
+      nextStepTitle,
+      nextStepDescription,
+      nextStageId: nextStage ? nextStage.id : null,
+      nextStageName: nextStage ? nextStage.name : null,
+      prevStageId: prevStage ? prevStage.id : null,
+      prevStageName: prevStage ? prevStage.name : null,
       isRequired: stage.isRequired !== false,
       systemKey: stage.systemKey || null,
       shortTitle: `${stepNumber}. ${stage.name}`,
