@@ -163,31 +163,20 @@ export default function Inicio({
     subtitleText = `Actualmente te encuentras en ${activePhase.title}. Revisa los detalles y continúa tu ruta.`;
   }
 
-  let foxBubbleTitle = "¡Hola, bro!";
-  let foxBubbleText =
-    "Esta es tu evaluación Baseline. Hazla con calma, yo te acompaño en todo el proceso. 💜";
-  if (hasRejected) {
-    foxBubbleTitle = "¡Ojo con tus documentos!";
-    foxBubbleText =
-      "El staff rechazó uno o más archivos. Entra a Documentos, revisa el motivo y súbelos de nuevo para seguir avanzando.";
-  } else if (allCompleted) {
-    foxBubbleTitle = "¡Lo lograste, Coder!";
-    foxBubbleText =
-      "Completaste todas las fases de tu onboarding en Riwi. ¡Bienvenido oficialmente al bootcamp! 🚀";
-  } else if (isDocsActive) {
-    foxBubbleTitle = "¡Fase 1 superada!";
-    foxBubbleText =
-      "Tus exámenes ya están listos. Ahora sube tu cédula, certificado de estudios y hoja de vida en PDF. ¡Vas con toda!";
-  } else if (isContractActive) {
-    foxBubbleTitle = "¡Último paso!";
-    foxBubbleText =
-      "Tus documentos ya fueron enviados. Firma tu contrato digital para recibir tu bienvenida oficial y cronograma.";
-  } else if (activePhase && !isExamsActive) {
-    foxBubbleTitle = `Fase ${activePhase.order} activa`;
-    foxBubbleText =
-      activePhase.tip ||
-      "Completa esta etapa para desbloquear automáticamente la siguiente fase de tu ruta.";
-  }
+  const foxContextKey = hasRejected
+    ? "rejected"
+    : allCompleted
+      ? "completed"
+      : isDocsActive
+        ? "docs"
+        : isContractActive
+          ? "contract"
+          : isExamsActive || !activePhase
+            ? "exams"
+            : "custom";
+
+  const foxCustomTip =
+    foxContextKey === "custom" && activePhase?.tip ? activePhase.tip : "";
 
   const chipSurface = darkMode
     ? "border-violet-400/25 bg-[#2A1966]/75 text-violet-100/95"
@@ -824,11 +813,14 @@ export default function Inicio({
       {/* Right Mascot Fox resting flush on top of bottom tip bar */}
       <div className="w-full lg:w-auto flex justify-center lg:justify-end shrink-0 lg:-mr-12 lg:-ml-10 z-20">
         <MascotFox
-          pose="inicio"
+          contextKey={foxContextKey}
+          customTip={foxCustomTip}
+          bubbleTitle={
+            foxContextKey === "custom" && activePhase
+              ? `Fase ${activePhase.order} activa`
+              : undefined
+          }
           darkMode={darkMode}
-          bubbleTitle={foxBubbleTitle}
-          bubbleIcon="sparkle"
-          bubbleText={foxBubbleText}
         />
       </div>
     </div>

@@ -458,28 +458,35 @@ export default function MiProgreso({
       {/* Right Mascot Fox resting flush on top of bottom tip bar */}
       <div className="w-full lg:w-auto flex justify-center lg:justify-end shrink-0 lg:-mr-12 lg:-ml-10 z-20">
         <MascotFox
-          pose="progreso"
+          contextKey={
+            rejectedDocs.length > 0
+              ? "rejected"
+              : completedCount >= phases.length && phases.length > 0
+                ? "completed"
+                : selectedPhase?.systemKey === "docs" || (englishDone && !docsUploaded)
+                  ? "docs"
+                  : selectedPhase?.systemKey === "contract"
+                    ? "contract"
+                    : selectedPhase && !selectedPhase.systemKey
+                      ? "custom"
+                      : "exams"
+          }
+          customTip={
+            selectedPhase && !selectedPhase.systemKey && selectedPhase.tip
+              ? selectedPhase.tip
+              : ""
+          }
+          pose={
+            rejectedDocs.length > 0
+              ? "alert"
+              : completedCount >= phases.length && phases.length > 0
+                ? "celebrate"
+                : selectedPhase?.status === "completed"
+                  ? "celebrate"
+                  : "focus"
+          }
           darkMode={darkMode}
           hideBubble={routeModalOpen}
-          bubbleTitle={
-            rejectedDocs.length > 0
-              ? "¡Atención con tus documentos!"
-              : completedCount >= phases.length && phases.length > 0
-                ? "¡Ruta completada!"
-                : englishDone && !docsUploaded
-                  ? "¡Exámenes superados!"
-                  : "¡Bienvenido a tu progreso!"
-          }
-          bubbleIcon="rocket"
-          bubbleText={
-            rejectedDocs.length > 0
-              ? "El staff dejó una observación en tus documentos. Vuelve a subirlos desde Mis documentos para continuar."
-              : completedCount >= phases.length && phases.length > 0
-                ? "¡Felicidades! Completaste todas las fases de tu onboarding en Riwi. Revisa tu correo para el inicio."
-                : englishDone && !docsUploaded
-                  ? "¡Brutal trabajo en Lógica e Inglés! Ahora carga tus 3 documentos en PDF para que el staff los valide."
-                  : "Aquí verás tu avance. Completa tus exámenes de Lógica e Inglés para habilitar la carga de documentos. ¡Vamos con toda!"
-          }
         />
       </div>
     </div>
