@@ -8,7 +8,7 @@ description: >-
 
 # Documents Upload & Validation Contract
 
-This skill covers `src/data/documentsStore.js` and `src/views/Documentos.jsx` (`/app/documentos`).
+This skill covers `src/data/documentsStore.js`, `src/views/Documentos.jsx` (`/app/documentos`), and `src/views/AdminDocumentos.jsx` (`/admin/documentos`).
 
 ## Required Endpoints
 

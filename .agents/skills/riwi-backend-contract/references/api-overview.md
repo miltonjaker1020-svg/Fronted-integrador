@@ -8,7 +8,7 @@
 | `src/data/onboardingData.js`, `src/views/AdminEtapas.jsx` | `localStorage` (`riwi_onboarding_stages_v1`) | `/api/v1/stages`, `/api/v1/admin/stages/*` |
 | `src/App.jsx`, `src/views/MiProgreso.jsx` | `localStorage` (`riwi_onboarding_progress_v1`) | `/api/v1/learners/me/progress/*` |
 | `src/data/customIcons.js`, `src/components/StageForm.jsx` | `localStorage` (`riwi_onboarding_custom_icons_v1`) | `/api/v1/admin/icons/*`, `/api/v1/icons` |
-| `src/data/documentsStore.js`, `src/views/Documentos.jsx` | `localStorage` (`riwi_onboarding_documents_v1`) + `IndexedDB` (`riwi_onboarding_docs_db`) | `/api/v1/learners/me/documents/*` |
+| `src/data/documentsStore.js`, `src/views/Documentos.jsx`, `src/views/AdminDocumentos.jsx` | `localStorage` (`riwi_onboarding_documents_v1`) + `IndexedDB` (`riwi_onboarding_docs_db`) | `/api/v1/learners/me/documents/*`, `/api/v1/admin/documents/*` |
 
 ## Frontend Routes & Guard Matrix
 

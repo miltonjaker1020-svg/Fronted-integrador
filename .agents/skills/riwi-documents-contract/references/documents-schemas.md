@@ -29,7 +29,7 @@
 - `"uploaded"` — File stored by learner, not yet submitted for staff review.
 - `"in_review"` — Submitted by learner; awaiting Riwi staff validation (24–48 business hours).
 - `"approved"` — Validated and approved by Riwi staff.
-- `"rejected"` — Rejected by staff; learner must replace the file (include reason in `notes`).
+- `"rejected"` — Rejected by staff; learner must replace the file (include reason in `reviewReason`).
 
 ## 2. Upload Document
 
@@ -62,15 +62,22 @@ Response (`200 OK`):
       "sizeBytes": 482910,
       "uploadedAt": "2026-12-27T15:35:00.000Z",
       "submittedAt": null,
+      "reviewedAt": null,
+      "reviewedBy": null,
+      "reviewReason": "",
       "status": "uploaded",
       "notes": "",
-      "ownerEmail": "milton.ortega@riwi.io"
+      "ownerEmail": "milton.ortega@riwi.io",
+      "ownerName": "Milton Ortega",
+      "ownerDocument": "CC 1000123456"
     }
   ],
   "summary": {
     "requiredCompleted": 1,
     "requiredTotal": 3,
     "allRequiredUploaded": false,
+    "hasRejected": false,
+    "rejectedCount": 0,
     "missingSlots": ["diploma", "resume"],
     "totalBytes": 482910,
     "submitted": false
